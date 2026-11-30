@@ -40,6 +40,17 @@ async function readingAsyncChecks(){
  context.state.workspace='one';context.state.doc={id:'doc'};context.state.page=2;const storage=new Map();context.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
  const draft=context.readingDraft();draft.quote='Keep words';draft.comment='Unsaved comment';context.readingPreserveDraft();context.state.workspace='two';context.readingResetWorkspace();context.state.workspace='one';context.readingResetWorkspace();assert.equal(context.readingDraft().comment,'Unsaved comment','Workspace switching preserves pending capture');
  assert.ok([...storage.values()].some(value=>value.includes('Unsaved comment')),'Recovery stores pending capture');
+ const model=vm.runInContext('readingModel',context);
+ model.filter.tag='Retained filter';
+ let resolveOld;
+ context.request=async()=>new Promise(resolve=>{resolveOld=resolve;});
+ const outdated=app.load(true),generation=model.generation;
+ app.invalidate();
+ assert.equal(app.current(),null);assert.equal(model.generation,generation+1);
+ assert.equal(model.filter.tag,'Retained filter');assert.equal(context.readingDraft().comment,'Unsaved comment');
+ context.request=async()=>({...snapshot(),sources:[{document_id:'recent',status:'unread'}]});
+ resolveOld(snapshot());
+ assert.equal((await outdated).sources[0].document_id,'recent','An invalidated request cannot republish old source records');
  console.log('Reading UI: selection, citations, filters, serialized mutations, conflict reload, workspace isolation and recovery passed');
 }
 async function openDocumentChecks(){

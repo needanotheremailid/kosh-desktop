@@ -1,6 +1,6 @@
 /* Local research artefacts. This page never sends content to a provider. */
 window.KoshResearch = (() => {
-  let page, host, status, workspace = null, overview = null, result = null;
+  let page, host, status, workspace = null, overview = null, result = null, savedNoteId = null;
   let sequence = 0, pageIntent = 0, busy = false, saved = false, loading = false;
   const savedSearches = new WeakSet();
   const savingSearches = new WeakSet(), savingResults = new WeakSet();
@@ -18,19 +18,41 @@ window.KoshResearch = (() => {
   function setBusy(value) {
     busy = value;
     if (state.stopped) return;
-    for (const button of host.querySelectorAll('[data-research-build],#research-save,#research-download,[data-research-recipe],#research-ask,#research-question,#research-budget,#research-preview,#research-source-filter,[data-research-source]')) button.disabled = value || (button.id === 'research-save' && saved);
+    const hasSources=overview?.sources.some(source=>!source.archived);
+    for (const button of host.querySelectorAll('[data-research-build],#research-save,#research-download,[data-research-recipe],#research-ask,#research-question,#research-budget,#research-preview,#research-source-filter,[data-research-source],[data-research-select]')) {
+      const needsSources=button.dataset.researchBuild||button.id==='research-ask'||button.id==='research-question'||button.id==='research-budget';
+      button.disabled=value||(button.id==='research-save'&&saved)||(needsSources&&!hasSources)||
+        (button.dataset.researchSelect==='included'&&!includedSourceIds().length);
+    }
   }
   function active(ticket = sequence) { return ticket === sequence && workspace === state.workspace && pageIntent === state.intent && state.view === 'synthesise' && !state.stopped && page?.isConnected; }
   function fail(error) { if (active()) {status.textContent = error.message; status.className = 'error-text';} }
   function outputMarkdown() { return result?.markdown || result?.body || ''; }
-  function renderOutput() {
+  function renderOutput(scroll = false) {
     const target = host.querySelector('#research-output');
     if (!target) return;
     target.innerHTML = !result ? '<p class="muted">Nothing prepared yet</p>' : '<h3>' + html(result.title) + '</h3><p>' + html(result.notice || 'Review this local record before saving.') + '</p>' +
       (result.sources ? '<ul class="research-coverage">' + result.sources.map(source => '<li><strong>' + html(source.name) + '</strong> — ' + html(source.coverage) +
         ' · ' + source.chars_included + ' of ' + source.chars_total + ' extracted characters' + (source.chars_omitted ? ' · ' + source.chars_omitted + ' left out' : '') + '</li>').join('') + '</ul>' : '') +
       '<label for="research-preview">Prepared Markdown · review before saving or using with an agent</label><textarea id="research-preview" ' + (result.editable ? '' : 'readonly ') + 'spellcheck="false">' + html(outputMarkdown()) + '</textarea>' +
-      '<div class="research-actions"><button class="button primary" id="research-save" ' + (saved ? 'disabled' : '') + '>' + (saved ? 'Saved as a separate draft' : 'Save as a separate draft') + '</button><button class="button" id="research-download">Download Markdown</button></div>';
+      '<div class="research-actions"><button class="button primary" id="research-save" ' + (saved ? 'disabled' : '') + '>' + (saved ? 'Saved as a separate draft' : 'Save as a separate draft') + '</button><button type="button" class="button" id="research-saved-draft" '+(savedNoteId?'':'hidden')+'>Open draft in Write</button><button class="button" id="research-download">Download Markdown</button></div>';
+    if(scroll&&result)target.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});
+  }
+  function includedSourceIds() {
+    const screening=window.KoshScreening;
+    return (overview?.sources||[]).filter(source=>!source.archived&&screening?.recordSummary(workspace,source.id)?.decision==='include').map(source=>source.id);
+  }
+  function updateScreeningBadges() {
+    for(const badge of host.querySelectorAll('[data-research-badge]'))badge.innerHTML=window.KoshScreening?.badge(workspace,badge.dataset.researchBadge)||'';
+    const button=host.querySelector('[data-research-select="included"]');
+    if(button)button.disabled=busy||!includedSourceIds().length;
+  }
+  function selectSources(mode) {
+    const boxes=[...host.querySelectorAll('[data-research-source]')];
+    const ids=mode==='included'?includedSourceIds():mode==='first'?boxes.map(box=>box.value):[];
+    const chosen=new Set(ids.slice(0,10));
+    for(const box of boxes)box.checked=chosen.has(box.value);
+    updateSourcePicker();
   }
   function updateSourcePicker() {
     const query=(host.querySelector('#research-source-filter')?.value||'').trim().toLocaleLowerCase();
@@ -52,11 +74,11 @@ window.KoshResearch = (() => {
     const filter = host.querySelector('#research-source-filter')?.value;
     const active = overview.sources.filter(source => !source.archived);
     host.innerHTML = '<p class="muted small">' + html(overview.notice) + '</p><section class="research-section" aria-labelledby="research-sources-title"><h2 id="research-sources-title">Choose sources</h2><p>Choose one to ten sources for a reading packet, comparison or question.</p>' +
-      (active.length ? '<div class="research-source-controls">' + (active.length>12?'<label for="research-source-filter">Filter by title<input type="search" id="research-source-filter" placeholder="Filter sources by title" aria-controls="research-source-list"></label>':'') + '<p class="small muted" id="research-selection-count" role="status" aria-live="polite"></p></div><div class="research-source-list" id="research-source-list">' + active.map(source => '<section class="research-source" data-research-source-row><label><input type="checkbox" data-research-source value="' + source.id + '" ' +
-        (state.doc?.id === source.id ? 'checked' : '') + '> <strong>' + html(source.name) + '</strong></label><p class="research-source-meta muted small">' +
+      (active.length ? '<div class="research-source-controls"><div class="research-actions research-quick-select"><button type="button" class="button" data-research-select="included">Select included</button><button type="button" class="button" data-research-select="first">Select first 10</button><button type="button" class="button" data-research-select="clear">Clear selection</button></div>' + (active.length>12?'<label for="research-source-filter">Filter by title<input type="search" id="research-source-filter" placeholder="Filter sources by title" aria-controls="research-source-list"></label>':'') + '<p class="small muted" id="research-selection-count" role="status" aria-live="polite"></p></div><div class="research-source-list" id="research-source-list">' + active.map(source => '<section class="research-source" data-research-source-row><label><input type="checkbox" data-research-source value="' + source.id + '" ' +
+        (state.doc?.id === source.id ? 'checked' : '') + '> <strong>' + html(source.name) + '</strong></label><span data-research-badge="'+html(source.id)+'"></span><p class="research-source-meta muted small">' +
         (source.metadata_only ? 'Catalogue metadata only' : source.text_units + ' text-bearing page(s) / section(s) of ' + source.units) + ' · ' + source.evidence_rows + ' saved evidence row(s)' +
         (source.linked_notes.length ? ' · Used in ' + source.linked_notes.map(note => '<button type="button" class="text-button" role="link" data-research-note="' + note.id + '">' + html(note.title || 'Untitled draft') + ' · v' + note.version + '</button>').join(', ') : '') + '</p>' +
-        '<button type="button" class="text-button research-source-open" data-research-open="' + source.id + '">Open source</button></section>').join('') + '</div><p class="small muted" id="research-filter-empty" hidden>No sources match this title.</p>' : '<p>No active sources yet. <button class="text-button" data-view="discover">Open Find to import sources</button></p>') +
+        '<button type="button" class="text-button research-source-open" data-research-open="' + source.id + '">Open source</button></section>').join('') + '</div><p class="small muted" id="research-filter-empty" hidden>No sources match this title.</p>' : '<p>Add sources in Find first.</p><button class="button" data-view="discover">Open Find to import sources</button>') +
       '</section><section class="research-section" aria-labelledby="research-packet-title"><h2 id="research-packet-title">Reading packet</h2><label for="research-budget">Extracted-text budget</label><select id="research-budget"><option value="12000">12,000 characters</option><option value="24000" selected>24,000 characters</option><option value="64000">64,000 characters</option><option value="100000">100,000 characters</option></select>' +
       '<p class="muted small">Equal text coverage per source, not proof of reading or a model token budget.</p><button class="button primary" data-research-build="packet">Prepare reading packet</button></section>' +
       '<section class="research-section" aria-labelledby="research-comparison-title"><h2 id="research-comparison-title">Compare saved evidence</h2><p>Compare saved evidence; check Not recorded fields in the original sources.</p><button class="button" data-research-build="comparison">Prepare source comparison</button></section>' +
@@ -67,7 +89,7 @@ window.KoshResearch = (() => {
     if (question !== undefined) host.querySelector('#research-question').value = question;
     if (budget !== undefined) for (const box of host.querySelectorAll('[data-research-source]')) box.checked = selected.has(box.value);
     if (filter !== undefined && host.querySelector('#research-source-filter')) host.querySelector('#research-source-filter').value = filter;
-    updateSourcePicker();
+    updateSourcePicker();updateScreeningBadges();
     renderOutput(); setBusy(savingResults.has(result));
   }
   function mount(main) {
@@ -77,12 +99,14 @@ window.KoshResearch = (() => {
     main.replaceChildren(page);
     host.addEventListener('click', event => {
       const button = event.target.closest('button'); if (!button) return;
-      if (!active() || busy) return;
+      if (!active() || busy || button.disabled) return;
       const ticket = sequence, onError = error => {if (active(ticket)) fail(error);};
-      if (button.dataset.researchBuild) build(button.dataset.researchBuild).catch(onError);
+      if (button.dataset.researchSelect)selectSources(button.dataset.researchSelect);
+      else if(button.id==='research-saved-draft'&&savedNoteId)selectNote(savedNoteId).catch(onError);
+      else if (button.dataset.researchBuild) build(button.dataset.researchBuild).catch(onError);
       else if (button.id === 'research-ask') prepareQuestion().catch(onError);
       else if (button.dataset.researchRecipe) { const recipe = recipes[button.dataset.researchRecipe]; if (!recipe) return;
-        result = {workspace_id: workspace, title: recipe.title, editable: true, markdown: '# ' + recipe.title + '\n\n' + recipe.steps.map(step => '- [ ] ' + step).join('\n'), notice: 'An editable checklist. No AI request, code execution, search, screening or submission was performed.'}; saved = false; renderOutput(); }
+        result = {workspace_id: workspace, title: recipe.title, editable: true, markdown: '# ' + recipe.title + '\n\n' + recipe.steps.map(step => '- [ ] ' + step).join('\n'), notice: 'An editable checklist. No AI request, code execution, search, screening or submission was performed.'}; saved = false; savedNoteId=null; renderOutput(true); }
       else if (button.id === 'research-save') save().catch(onError);
       else if (button.id === 'research-download' && result) downloadText(outputMarkdown(), 'Kosh-research.md');
       else if (button.dataset.researchOpen) openDocument(button.dataset.researchOpen).catch(error => notify(error.message, true, true));
@@ -92,7 +116,8 @@ window.KoshResearch = (() => {
     host.addEventListener('input', event => {
       if (event.target.id === 'research-source-filter') {if (!busy && active()) updateSourcePicker(); return;}
       if (event.target.id !== 'research-preview' || !result?.editable || busy || !active()) return;
-      result.markdown = event.target.value; saved = false;
+      result.markdown = event.target.value; saved = false; savedNoteId=null;
+      host.querySelector('#research-saved-draft').hidden=true;
       const button = host.querySelector('#research-save'); button.disabled = false; button.textContent = 'Save as a separate draft';
     });
     host.addEventListener('change', event => {
@@ -104,7 +129,7 @@ window.KoshResearch = (() => {
     const changed = !page || workspace !== state.workspace;
     if (changed) {
       sequence++; workspace = state.workspace; pageIntent = state.intent;
-      result = null; saved = false; overview = null; busy = false; loading = false;
+      result = null; saved = false; savedNoteId=null; overview = null; busy = false; loading = false;
       mount(main);
     } else {
       if (page.parentNode !== main) main.replaceChildren(page);
@@ -125,6 +150,12 @@ window.KoshResearch = (() => {
       const response = await request('/research/overview?workspace_id=' + encodeURIComponent(workspace));
       if (!active(ticket)) return;
       overview = response; renderSources(); status.textContent = overview.title + ' · local saved-state view';
+      if(overview.sources.some(source=>!source.archived)&&window.KoshScreening){
+        const currentWorkspace=workspace,currentIntent=pageIntent;
+        void window.KoshScreening.load(currentWorkspace).then(()=>{
+          if(active()&&workspace===currentWorkspace&&pageIntent===currentIntent)updateScreeningBadges();
+        });
+      }
     } catch (error) {
       if(state.stopped)return;
       if (active(ticket)) {fail(error); if (!overview) host.innerHTML = '<button class="button" data-research-retry="true">Retry loading source links</button>';}
@@ -135,11 +166,11 @@ window.KoshResearch = (() => {
     const ids = [...host.querySelectorAll('[data-research-source]:checked')].map(box => box.value);
     if (!ids.length || ids.length > 10) throw new Error('Choose one to ten sources first.');
     const ticket = ++sequence, targetWorkspace = workspace;
-    result = null; saved = false; renderOutput(); setBusy(true); status.className = 'muted'; status.textContent = 'Preparing locally…';
+    result = null; saved = false; savedNoteId=null; renderOutput(); setBusy(true); status.className = 'muted'; status.textContent = 'Preparing locally…';
     try {
       const response = await request('/research/' + kind, {workspace_id: targetWorkspace, document_ids: ids, ...(kind === 'packet' ? {max_chars: Number(host.querySelector('#research-budget').value)} : {})});
       if (!active(ticket) || targetWorkspace !== state.workspace) return;
-      result = response; renderOutput(); status.textContent = 'Prepared for review. Nothing has been saved or sent.';
+      result = response; renderOutput(true); status.textContent = 'Prepared for review. Nothing has been saved or sent.';
     } catch (error) {if (active(ticket)) fail(error);}
     finally {if (ticket === sequence) setBusy(false);}
   }
@@ -172,7 +203,7 @@ window.KoshResearch = (() => {
       const note = await request('/notes', {workspace_id: targetWorkspace, title: snapshot.title, body});
       replaceNote(note);
       if (state.stopped || snapshot !== result || targetWorkspace !== state.workspace) return;
-      saved = true; status.className = 'muted'; status.textContent = 'Saved as a separate draft. Existing writing was retained.';
+      saved = true; savedNoteId=note.id; status.className = 'muted'; status.textContent = 'Saved as a separate draft. Existing writing was retained.';
       renderOutput();
     } catch (error) {
       if(state.stopped)return;

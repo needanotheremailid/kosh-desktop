@@ -146,6 +146,8 @@ function fixture() {
   save.resolve({id:'saved',workspace_id:'one'}); await tick(); await f.click('#research-save');
   assert.equal(f.calls.filter(call => call.route === '/notes').length, 1, 'A saved preview cannot be saved twice');
   assert.equal(f.kept.length, 1); assert.equal(f.host().querySelector('#research-save').disabled, true);
+  await f.click('#research-saved-draft');
+  assert.equal(f.context.openedNote,'saved','The saved result opens its exact new draft');
   f.context.flushEdits = async () => true;
 
   for (const key of Object.keys(f.api.recipes)) {
@@ -189,6 +191,24 @@ function fixture() {
   assert.equal(f.body.querySelector('#save-search-record').dataset.saved, 'true');
   assert.equal(f.calls.filter(call => call.route === '/notes' && call.data.title === 'Bounded search').length, 1);
 
+  const noSources=fixture();
+  noSources.overrides.set('/research/overview?workspace_id=one',async()=>({workspace_id:'one',title:'Empty project',sources:[]}));
+  noSources.render();await tick();
+  for(const selector of ['[data-research-build="packet"]','[data-research-build="comparison"]','#research-ask'])
+    assert.ok(noSources.host().querySelector(selector).disabled);
+  assert.match(noSources.host().textContent,/Add sources in Find first/);
+  await noSources.click('[data-research-recipe="reading"]');
+  assert.ok(noSources.host().querySelector('#research-preview'),'Checklists stay usable without sources');
+  const screened=fixture();
+  screened.context.KoshScreening={load:async()=>{},recordSummary:(_workspace,id)=>({decision:id==='a'?'exclude':'include'}),
+    badge:(_workspace,id)=>id==='a'?'Excluded':'Included'};
+  screened.render();await tick();
+  await screened.click('[data-research-select="included"]');
+  assert.deepEqual(screened.host().querySelectorAll('[data-research-source]:checked').map(box=>box.value),['b']);
+  await screened.click('[data-research-select="first"]');
+  assert.deepEqual(screened.host().querySelectorAll('[data-research-source]:checked').map(box=>box.value),['a','b']);
+  await screened.click('[data-research-select="clear"]');
+  assert.deepEqual(screened.host().querySelectorAll('[data-research-source]:checked'),[]);
   // A source-bound tool always needs 1–10 selected sources, and busy blocks another run.
   const guarded = fixture(); guarded.render(); await tick();
   const boxes = guarded.host().querySelectorAll('[data-research-source]'); boxes[0].checked = false;

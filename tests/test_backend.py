@@ -29,6 +29,23 @@ class BackendAcceptance(unittest.TestCase):
         receipt = self.store.dispatch("POST", "/api/import", {"workspace_id": (workspace or self.workspace)["id"], "files": [{"name": name, "data": encoded(data)}]})
         return receipt["results"][0]
 
+    def test_workspace_rename_keeps_identity_and_other_records(self):
+        workspace_id = self.workspace['id']
+        source = self.add()['document']
+        other = self.store.dispatch('POST', '/api/workspaces', {'title': 'Other'})
+        renamed = self.store.dispatch('POST', '/api/workspaces/rename', {'workspace_id': workspace_id, 'title': '  Renamed project  '})
+        self.assertEqual(renamed, {**self.workspace, 'title': 'Renamed project'})
+        self.assertEqual(self.store._workspace(workspace_id), renamed)
+        self.assertEqual(self.store._workspace(other['id']), other)
+        self.assertEqual(self.store._document(source['id'], workspace_id)['sha256'], source['sha256'])
+        for invalid in ({'title': ' '}, {'title': 'x' * 121}, {'title': 9}, {'title': 'x\0y'}, {'extra': True}, {'workspace_id': 'bad'}):
+            with self.subTest(invalid=invalid), self.assertRaises(AppError):
+                self.store.dispatch('POST', '/api/workspaces/rename', {'workspace_id': workspace_id, 'title': 'Valid', **invalid})
+        with self.assertRaises(AppError) as missing:
+            self.store.dispatch('POST', '/api/workspaces/rename', {'workspace_id': '0' * 32, 'title': 'Valid'})
+        self.assertEqual(missing.exception.status, 404)
+        self.assertEqual(self.store._workspace(workspace_id), renamed)
+
     def test_copy_search_provenance_and_workspace_isolation(self):
         document = self.add()["document"]
         found = self.store.dispatch("POST", "/api/search", {"workspace_id": self.workspace["id"], "query": "widgets"})["results"]

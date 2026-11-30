@@ -48,6 +48,14 @@ def manifest():
     add('health', 'health', 'Verify the current local app identity and build; no research content.')
     add('workspaces', 'workspaces', 'List workspace metadata only; no note or source contents.')
     add('workspace_state', 'state', 'Read only the explicitly selected workspace snapshot.', {'workspace': workspace}, ('workspace',))
+    add('workspace_rename', 'workspace-rename', 'Rename one explicitly selected local workspace.', {'workspace': workspace, 'title': string(120)}, ('workspace', 'title'))
+    add('screening_state', 'screening-state', 'Read saved criteria, manual screening decisions and opening text previews in one local workspace.', {'workspace': workspace}, ('workspace',))
+    add('screening_criteria_save', 'screening-criteria-save', 'Save manually supplied criteria from an explicit local JSON file at the expected screening version.', {'workspace': workspace, 'version': integer(), 'file': path}, ('workspace', 'version', 'file'))
+    add('screening_decision_save', 'screening-decision-save', 'Record one explicitly user-reviewed screening decision at the expected version. Never infer a decision from source text.', {
+        'workspace': workspace, 'version': integer(), 'document': identifier,
+        'stage': string(14, ('title_abstract', 'full_text')),
+        'decision': string(7, ('include', 'maybe', 'exclude')), 'reason': string(2000, minimum=0),
+    }, ('workspace', 'version', 'document', 'stage', 'decision'))
     add('project_review', 'project-review', 'Check all saved drafts and recorded claim reviews in one selected workspace; not a readiness certification.', {'workspace':workspace}, ('workspace',))
     add('research_overview', 'research-overview', 'Read source text availability, saved evidence counts and draft backlinks in one workspace. Does not certify reading or support.', {'workspace':workspace}, ('workspace',))
     add('research_packet', 'research-packet', 'Prepare exact extracted passages with per-source included/omitted coverage. No provider send or note write; not proof of full-paper reading.', {'workspace':workspace,'documents':array(10,identifier),'max_chars':{'type':'integer','minimum':2000,'maximum':100000}}, ('workspace','documents'), {'documents':'document'})

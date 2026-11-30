@@ -4,11 +4,11 @@
 
 Kosh is a free, open-source research desk for Windows. Keep your papers, reading notes, citations and manuscript together, with a clear route back from your writing to the sources behind it.
 
-**[Download for Windows](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.6/Kosh-1.0.0-rc.6-Setup.exe)** · [Website](https://prateekguptasurgery.com/sidequests/kosh) · [User guide](USER_GUIDE.md)
+**[Download for Windows](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.7/Kosh-1.0.0-rc.7-Setup.exe)** · [Website](https://prateekguptasurgery.com/sidequests/kosh) · [User guide](USER_GUIDE.md)
 
 Requires Windows 11 (64-bit), Microsoft Edge and .NET Framework. No administrator rights needed.
 
-![Kosh Overview page listing the seven research steps from Find to Verify, each with its saved counts and an Open button](assets/screenshots/kosh-overview-100rc6.png)
+![Kosh Overview page listing the seven research steps from Find to Verify, each with its saved counts and an Open button](assets/screenshots/kosh-overview-100rc7.png)
 
 *Overview shows where the project stands and what to do next. The sidebar follows the same seven steps.*
 
@@ -17,23 +17,23 @@ Requires Windows 11 (64-bit), Microsoft Edge and .NET Framework. No administrato
 Choose a workspace. **Overview** shows saved progress and a suggested next action. The sidebar follows seven steps:
 
 1. **Find.** Search indexes, look up a DOI or PMID, import files or add bibliography records. Kosh keeps managed copies of imported documents.
-2. **Screen.** Save criteria and record your own title/abstract and full-text decisions, reasons and history. Screening is manual.
-3. **Read.** Choose a source, search passages, save highlights and comments, and return to the page where you stopped.
-4. **Extract.** Save source-linked evidence rows with your notes on the question, design, findings and limitations.
-5. **Synthesise.** Prepare a reading packet, compare saved evidence, start a checklist or hand selected sources and a question to Agent assistance.
+2. **Screen.** Save criteria, preview abstracts or opening extracted text, record title/abstract and full-text decisions with reasons and history, and export your flow summary or CSV screening log. Screening is manual.
+3. **Read.** Choose a source, zoom PDF pages, turn pages from the keyboard, search passages, save highlights and comments, and return to the page where you stopped.
+4. **Extract.** Save and filter source-linked evidence rows with your notes on the question, design, findings and limitations.
+5. **Synthesise.** Select included sources, prepare a reading packet, compare saved evidence, start a checklist or hand selected sources and a question to Agent assistance.
 6. **Write.** Draft with a source beside your writing, insert citations and compare saved revisions. Export to Word, PDF, Markdown, HTML or LaTeX, or export reference records.
-7. **Verify.** Review saved claim links, citations, writing checks and references needing details. You decide whether the source supports a claim.
+7. **Verify.** Attach exact supporting passages to draft citations as claim links, inspect writing checks and complete missing reference details. You decide whether a source supports a claim.
 
-![Kosh Screen page with flow counts, stage filters and Include, Maybe and Exclude buttons beside each example source](assets/screenshots/kosh-screen-100rc6.png)
+![Kosh Screen page with flow counts, stage tabs, opening-text previews and Include, Maybe and Exclude buttons beside each example source](assets/screenshots/kosh-screen-100rc7.png)
 
-*Record your own include, maybe and exclude decisions, with reasons and flow counts.*
+*Record your own include, maybe and exclude decisions, with previews, history, flow counts and Markdown/CSV exports.*
 
 <details>
 <summary>See Read and Verify</summary>
 
-![Kosh Read page with a source list beside an example PDF page and controls for citing the page](assets/screenshots/kosh-reading-100rc6.png)
+![Kosh Read page with a source list beside an example PDF page, zoom controls and controls for citing the page](assets/screenshots/kosh-reading-100rc7.png)
 
-![Kosh Verify page listing the citations in an example draft, each with its sentence, source page and an Open source button](assets/screenshots/kosh-verify-100rc6.png)
+![Kosh Verify page listing draft citations with Review as claim and Open source actions beside claim links and writing checks](assets/screenshots/kosh-verify-100rc7.png)
 
 </details>
 
@@ -41,7 +41,7 @@ Choose a workspace. **Overview** shows saved progress and a suggested next actio
 
 Open **Source beside** in Write to read, highlight and cite while keeping your draft in view. **Cite this page** and **Cite in draft** insert at your cursor without replacing selected text. Type **@** in a draft to choose a citation.
 
-![Kosh draft beside its original PDF source, with citation controls](assets/screenshots/kosh-writing-100rc6.png)
+![Kosh draft beside its original PDF source, with one-row toolbar and citation controls](assets/screenshots/kosh-writing-100rc7.png)
 
 *Write with the original source beside your draft and cite without leaving the page.*
 
@@ -60,7 +60,7 @@ Find commands, sources, drafts and passages with **Ctrl+K**. Use **Find** for fi
 | Review a project | Check saved drafts for unresolved references, missing metadata and outstanding recorded claim reviews |
 | Recover your work | Autosave, saved revisions, local backup/restore and optional automatic backups while Kosh is open |
 | Share a workspace | Export a portable workspace ZIP; importing restores it as a separate workspace |
-| Work with an agent | Use the CLI or 66 MCP tools, including scoped reading, writing and export operations |
+| Work with an agent | Use the CLI or 70 MCP tools, including scoped reading, screening, writing and export operations |
 | Edit a chosen folder | Review an agent's proposed changes to selected text files and approve the exact changes before they are applied |
 | Learn the controls | Getting started, Help, hover explanations you can turn off, and an installation check |
 
@@ -69,7 +69,7 @@ Citation metadata, OCR and generated writing still need your review. Claim-revie
 <details>
 <summary>See citation and export options</summary>
 
-![Kosh export controls for citation styles and document formats](assets/screenshots/kosh-export-options-100rc6.png)
+![Kosh export controls for citation styles and document formats](assets/screenshots/kosh-export-options-100rc7.png)
 
 Choose your citation style, manuscript settings and output format in **Exports & backup**. Native Word citation fields use Word's own bibliography styles; the standard exports use CSL.
 
@@ -90,15 +90,15 @@ All three use the same research-path sidebar.
 
 **Broadsheet**
 
-![Kosh library in Broadsheet](assets/screenshots/kosh-library-100rc6.png)
+![Kosh library in Broadsheet](assets/screenshots/kosh-library-100rc7.png)
 
 **Stacks**
 
-![Kosh library in Stacks](assets/screenshots/kosh-stacks-100rc6.png)
+![Kosh library in Stacks](assets/screenshots/kosh-stacks-100rc7.png)
 
 **Commonplace**
 
-![Kosh library in Commonplace](assets/screenshots/kosh-commonplace-100rc6.png)
+![Kosh library in Commonplace](assets/screenshots/kosh-commonplace-100rc7.png)
 
 </details>
 
@@ -128,14 +128,14 @@ Your library starts empty. Screenshots and the walkthrough use nonclinical examp
 <details>
 <summary>Download details</summary>
 
-Current package: **1.0.0-rc.6 (release candidate)**. The installer is not code-signed, so Windows may show an unknown-publisher warning.
+Current package: **1.0.0-rc.7 (release candidate)**. The installer is not code-signed, so Windows may show an unknown-publisher warning.
 
-[Release and files](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.6) · [SHA-256 checksums](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.6/SHA256SUMS.txt)
+[Release and files](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.7) · [SHA-256 checksums](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.7/SHA256SUMS.txt)
 
 Run this in PowerShell from the folder containing the installer, then compare it with the published checksum:
 
 ```powershell
-(Get-FileHash .\Kosh-1.0.0-rc.6-Setup.exe -Algorithm SHA256).Hash
+(Get-FileHash .\Kosh-1.0.0-rc.7-Setup.exe -Algorithm SHA256).Hash
 ```
 
 A matching checksum confirms transfer consistency with the published file; it does not verify the publisher.

@@ -1,5 +1,16 @@
 # Kosh user guide
 
+## New in 1.0.0-rc.7
+
+This release refines first-time setup and closes workflow gaps across the seven research steps. Your workspaces, database schema and backup format stay compatible with 1.0.0-rc.6.
+
+- **Clearer first launch and workspace controls.** Before a workspace exists, Overview shows **Create a workspace**, **Getting started** and **Restore a backup**, while workspace-dependent sidebar links explain what to do first and offer a quick **Create workspace** action. Notices can be dismissed with **×**. Rename any workspace from the sidebar pencil button, **Ctrl+K → Rename workspace**, or the CLI/MCP `workspace-rename` command.
+- **Screen previews, history and exports.** Imported PDFs and documents without an index abstract now show their opening page-1 extracted text directly in **Screen**. Stage tabs (**Title & abstract** / **Full text**) sit above the filter pills, and switching to **Full text** shows undecided eligible papers automatically when the current filter is empty. Search across titles, authors and preview text, inspect **Decision history**, and export **Export flow summary (.md)** or **Export screening log (.csv)** (with spreadsheet formula guards).
+- **Faster reading with PDF zoom and keyboard paging.** Reading status loads immediately after import, with one-click **Reading status** and **★ Favorite** controls in the reader header. Zoom PDF pages from **60% to 220%** or **Fit** while keeping selectable words and highlights aligned, and turn pages with the **Left** and **Right** arrow keys.
+- **Turn citations into claim links in Verify.** On **Verify**, use **Review as claim** on any draft citation to inspect the cited source page, pick an exact supporting excerpt and save a claim link without leaving the page. **Mark checked** remains a separate manual confirmation. **Complete missing details** is available directly in Verify's missing-references section, and **Open draft**, **Project review** and **Reviewer responses** sit in a single toolbar.
+- **Smoother Find, All sources, Extract, Synthesise, Write and Exports.** The import receipt offers **Fill details from DOI / PMID** right beside newly imported papers that include an identifier. **All sources** separates filtering the source list from searching inside source text and puts **Read**, **Details** and **Archive** on one row. **Extract** adds matrix filtering, clickable source titles and **Cancel edit**. **Synthesise** displays screening badges, **Select included** / **Select first 10** / **Clear selection**, and **Open saved draft**. **Write** shows word count, a citation formatting note, live claim/section counts and a compact one-row split toolbar. **Exports & backup** groups actions into three numbered sections, and **Ctrl+K** combines navigation under one **Go to** group.
+- **Workspace and screening agent tools.** Four new CLI/MCP commands (`workspace-rename`, `screening-state`, `screening-criteria-save`, `screening-decision-save`) bring the fixed agent registry to **70 tools**.
+
 ## New in 1.0.0-rc.6
 
 The sidebar follows the research path. Choose a workspace first; use All sources for the library and Search (Ctrl K) to find commands, sources and drafts.
@@ -35,7 +46,7 @@ Search indexes, look up a DOI or PMID, paste references, or import chosen files 
 
 Enter and save eligibility criteria, then make your own Include, Maybe or Exclude decisions at title/abstract and full-text stages. Full-text decisions require Include or Maybe at title/abstract; excluding at full text requires a reason. Filter the list or use i, m and e on a focused row. Decisions, reasons and replaced-decision history are saved; flow counts exclude archived sources. Screening is manual only: nothing is screened automatically. Counts describe saved records, not scientific validity or a certified review.
 
-Backups made by 1.0.0-rc.6 include screening decisions and criteria. Kosh 1.0.0-rc.5 or older refuses to restore them, while older backups restore into rc.6. Keep the older installation and its backups for recovery.
+Backups made by 1.0.0-rc.6 or later include screening decisions and criteria. Kosh 1.0.0-rc.5 or older refuses to restore them, while older backups restore into rc.6 or rc.7. Keep the older installation and its backups for recovery.
 
 ### 3 Read
 
@@ -74,11 +85,11 @@ Start with [installation](#first-launch-and-a-first-useful-session) and [your fi
 
 ## First launch and a first useful session
 
-**[Download the Kosh 1.0.0-rc.6 Windows installer](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.6/Kosh-1.0.0-rc.6-Setup.exe)** from [this repository's release](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.6). Use 64-bit Windows 11 with Microsoft Edge and .NET Framework. The installer is unsigned; Windows may warn about an unknown publisher. Check the release origin and published checksum before deciding whether to run it. Keep a backup and try a permitted non-sensitive paper first. No separate Python, Node, TeX, AI account or model is required for the ordinary bundled reading/writing/export workflow.
+**[Download the Kosh 1.0.0-rc.7 Windows installer](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.7/Kosh-1.0.0-rc.7-Setup.exe)** from [this repository's release](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.7). Use 64-bit Windows 11 with Microsoft Edge and .NET Framework. The installer is unsigned; Windows may warn about an unknown publisher. Check the release origin and published checksum before deciding whether to run it. Keep a backup and try a permitted non-sensitive paper first. No separate Python, Node, TeX, AI account or model is required for the ordinary bundled reading/writing/export workflow.
 
-The bundled edition installs with `Kosh-1.0.0-rc.6-Setup.exe` into a new folder for your Windows user. Edge and .NET Framework are prerequisites; the prepared Python/document runtime and Node.js 24.14.1 local citation tool are included. Installation does not need an administrator or download packages. Existing shortcuts are preserved.
+The bundled edition installs with `Kosh-1.0.0-rc.7-Setup.exe` into a new folder for your Windows user. Edge and .NET Framework are prerequisites; the prepared Python/document runtime and Node.js 24.14.1 local citation tool are included. Installation does not need an administrator or download packages. Existing shortcuts are preserved.
 
-This guide targets Kosh 1.0.0-rc.6. Historical sections retain their introduction versions. Older installations keep their prior behavior until upgraded to a matching package. The optional [signing workflow](SIGNING.md) requires an already provisioned trusted publisher identity; the installer is not signed just because that workflow is available. Tests on one computer do not prove another clean Windows computer or every real manuscript. Independent trials remain pending in [the acceptance checklist](ACCEPTANCE.md).
+This guide targets Kosh 1.0.0-rc.7. Historical sections retain their introduction versions. Older installations keep their prior behavior until upgraded to a matching package. The optional [signing workflow](SIGNING.md) requires an already provisioned trusted publisher identity; the installer is not signed just because that workflow is available. Tests on one computer do not prove another clean Windows computer or every real manuscript. Independent trials remain pending in [the acceptance checklist](ACCEPTANCE.md).
 
 ## New in 1.0.0-rc.5
 

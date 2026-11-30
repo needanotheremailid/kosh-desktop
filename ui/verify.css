@@ -16,3 +16,12 @@
 .verify-excerpt.is-expanded { display: block; }
 #verify-page :is(button,input,textarea,select):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media(max-width:700px) { .verify-claim-heading { flex-wrap: wrap; } .verify-claim-status { margin-left: auto; } }
+.verify-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.verify-toolbar label{display:flex;align-items:center;gap:8px;margin:0;flex:0 1 23rem;min-width:0}
+.verify-toolbar select{min-width:0;width:100%}
+.verify-bridge{margin-top:12px;padding:12px;border:1px solid var(--line);background:var(--surface)}
+.verify-bridge h3{margin:0}
+.verify-bridge label{display:block}
+.verify-bridge blockquote{margin:8px 0;color:var(--ink-2);overflow-wrap:anywhere}
+.verify-bridge textarea{display:block;width:100%;margin-bottom:8px;resize:vertical}
+#verify-claim-source{font:13px/1.6 var(--font-mono)}

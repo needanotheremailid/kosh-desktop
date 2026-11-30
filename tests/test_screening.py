@@ -46,6 +46,63 @@ class ScreeningTests(unittest.TestCase):
         self.assertEqual(state['records'], {})
         self.assertEqual(state['flow']['identified'], 0)
 
+    def test_previews_only_include_active_opening_text_without_an_abstract(self):
+        long_text = self.source('Opening')
+        abstract = self.source('Has an index abstract')
+        archived = self.source('Archived source')
+        other = self.store.dispatch('POST', '/api/workspaces', {'title': 'Other'})['id']
+        foreign = self.source('Foreign source', other)
+        with self.store.db:
+            self.store.db.execute('UPDATE documents SET metadata=? WHERE id=?', (json.dumps({'abstract': 'Index abstract'}), abstract))
+            self.store.db.execute('UPDATE documents SET archived=1 WHERE id=?', (archived,))
+            self.store.db.execute('UPDATE pages SET text=? WHERE document_id=? AND page=1', ('Invented Opening ' + 'x' * 625, long_text))
+            self.store.db.execute('INSERT INTO pages VALUES(?,?,?)', (long_text, 2, 'Second page'))
+        state = self.get()
+        self.assertEqual(set(state['previews']), {long_text})
+        self.assertEqual(len(state['previews'][long_text]), 600)
+        self.assertTrue(state['previews'][long_text].startswith('Invented Opening'))
+        self.assertNotIn('Second page', state['previews'][long_text])
+        self.assertEqual(self.get(other)['previews'], {foreign: 'Invented Foreign source'})
+        self.assertEqual(state['version'], 0)
+        self.assertEqual(state['records'], {})
+        from screening import Screening
+        self.assertNotIn('previews', Screening(self.store).load(self.workspace))
+        backup = self.store.file_response('/api/backup', {'workspace_id': self.workspace})[0]
+        with zipfile.ZipFile(io.BytesIO(backup)) as archive:
+            self.assertNotIn('previews', json.loads(archive.read('manifest.json'))['screening'])
+
+    def test_cli_screening_round_trip_and_conflicts(self):
+        import agent
+
+        class Client:
+            def verify(inner):
+                return {'ready': True}
+
+            def request(inner, path, body=None):
+                return self.store.dispatch('GET' if body is None else 'POST', path, body)
+
+        def command(*args):
+            return agent.execute(agent.build_parser().parse_args(args), Client())
+
+        selected = Path(self.tmp.name) / 'criteria.json'
+        criteria = {'include': ['Original reports'], 'exclude': ['Review articles']}
+        selected.write_text(json.dumps(criteria), encoding='utf-8')
+        source = self.source('manual decision')
+        self.assertEqual(command('screening-state', '--workspace', self.workspace)['version'], 0)
+        criteria_result = command('screening-criteria-save', '--workspace', self.workspace, '--version', '0', '--file', str(selected))
+        self.assertEqual(criteria_result['criteria'], criteria)
+        args = ('screening-decision-save', '--workspace', self.workspace, '--document', source, '--stage', 'title_abstract', '--decision', 'maybe', '--version', '1')
+        result = command(*args)
+        self.assertEqual(result['records'][source]['title_abstract']['reason'], '')
+        self.assertEqual(result['version'], 2)
+        with self.assertRaises(AppError) as conflict:
+            command(*args)
+        self.assertEqual(conflict.exception.status, 409)
+        self.assertEqual(command('screening-state', '--workspace', self.workspace), result)
+        renamed = command('workspace-rename', '--workspace', self.workspace, '--title', 'Renamed')
+        self.assertEqual(renamed['title'], 'Renamed')
+        self.assertEqual(renamed['id'], self.workspace)
+
     def test_decision_rules_history_and_conflict(self):
         source = self.source('one')
         with self.assertRaises(AppError):

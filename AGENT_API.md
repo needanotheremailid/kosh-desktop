@@ -1,10 +1,21 @@
 # Kosh agent interface
 
-Workspace backups from 1.0.0-rc.6 carry a `screening` object. No screening CLI or MCP tool exists; the registry has 66 tools.
+Workspace backups from 1.0.0-rc.6 or later carry a `screening` object (backwards compatible across rc.6 and rc.7; rc.5 and older cannot restore them).
 
 Use the fixed CLI or MCP stdio adapter to control the running local app. Start Kosh first. The bundled edition needs no system Python: use `.\runtime\python.exe -E -s agent.py ...` from its installation. The examples below use `python.exe` for a source edition; substitute the bundled interpreter as appropriate.
 
-The **Kosh 1.0.0-rc.6** interface has 66 tools; rc.5 had 63. Three read-only research tools prepare local packets/comparisons or read source-use metadata; they do not send to a provider, write a draft, calculate study results or run code. This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
+The **Kosh 1.0.0-rc.7** interface has 70 tools; rc.6 had 66. Four new explicit tools add workspace rename and version-guarded screening reads/writes (`workspace-rename`, `screening-state`, `screening-criteria-save`, `screening-decision-save`). This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
+
+## New workspace and screening tools — 1.0.0-rc.7
+
+```powershell
+python.exe agent.py workspace-rename --workspace WORKSPACE_ID --title 'Renamed project'
+python.exe agent.py screening-state --workspace WORKSPACE_ID
+python.exe agent.py screening-criteria-save --workspace WORKSPACE_ID --version SCREENING_VERSION --file 'C:\selected\criteria.json'
+python.exe agent.py screening-decision-save --workspace WORKSPACE_ID --version SCREENING_VERSION --document SOURCE_ID --stage title_abstract --decision include --reason 'Matches criteria'
+```
+
+Matching MCP names: `kosh_workspace_rename`, `kosh_screening_state`, `kosh_screening_criteria_save` and `kosh_screening_decision_save`. `screening-state` returns saved eligibility criteria, per-source stage decisions and history, flow counts and opening extracted-text previews (`previews`, computed on read rather than stored in backups). `screening-criteria-save` reads one explicitly selected UTF-8 JSON object (`{"include":[...],"exclude":[...]}`) up to 1 MiB at the expected screening version. `screening-decision-save` records one user-reviewed decision (`include`, `maybe` or `exclude`) at `title_abstract` or `full_text`; full-text exclusion requires a non-empty reason, and stale expected versions return 409 without overwriting saved records. Agents must never infer screening judgements from source text without user review.
 
 ## New local research reads — 1.0.0-rc.6
 
@@ -260,7 +271,7 @@ Backup defaults to current originals/notes/metadata/chats/evidence and reading o
 
 ## MCP stdio configuration
 
-`mcp_server.py` exposes **66 tools in 1.0.0-rc.6**, including the three research reads described above; rc.5 had 63. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
+`mcp_server.py` exposes **70 tools in 1.0.0-rc.7** (rc.6 had 66; rc.5 had 63), including workspace rename and the version-guarded screening tools described above. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
 
 ```json
 {"mcpServers":{"kosh":{"command":"C:\\chosen\\Kosh\\runtime\\python.exe","args":["-E","-s","C:\\chosen\\Kosh\\mcp_server.py"]}}}
@@ -271,6 +282,9 @@ For a separate data directory, append `--data-dir` and its explicit path. Start 
 | Tools | Corresponding CLI / effect |
 |---|---|
 | `kosh_health`, `kosh_workspaces`, `kosh_workspace_state` | Identity, workspace metadata or explicitly scoped state reads |
+| `kosh_workspace_rename` | Rename one explicitly selected local workspace |
+| `kosh_screening_state`, `kosh_screening_criteria_save`, `kosh_screening_decision_save` | Read saved screening records/previews or save version-guarded criteria and user-reviewed decisions |
+| `kosh_research_overview`, `kosh_research_packet`, `kosh_research_comparison` | Read-only source-use metadata, bounded extracted-text packets or saved-evidence comparisons |
 | `kosh_project_review` | Selected-workspace saved-draft and recorded-claim checks, with Unknown incomplete totals; no readiness certification |
 | `kosh_reviewer_state`, `kosh_reviewer_save`, `kosh_reviewer_export` | Selected-workspace response reads, reviewed JSON/version save or explicit local saved-text export; manuscript text is unchanged |
 | `kosh_backup_status`, `kosh_update_status` | Global local status reads only; no preference write, backup/restore, network check/download or installation |

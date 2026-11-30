@@ -46,7 +46,7 @@ class McpTests(unittest.TestCase):
 
     def test_tools_have_explicit_schemas_and_exclude_global_state_or_generic_routes(self):
         tools = self.rpc('tools/list')['result']['tools']
-        self.assertEqual(len(tools), 66)
+        self.assertEqual(len(tools), 70)
         self.assertNotIn('kosh_state', {tool['name'] for tool in tools})
         self.assertNotIn('request', {tool['name'] for tool in tools})
         for tool in tools:
@@ -55,6 +55,32 @@ class McpTests(unittest.TestCase):
             self.assertNotIn('url', tool['inputSchema']['properties'])
         scoped = next(tool for tool in tools if tool['name'] == 'kosh_workspace_state')
         self.assertIn('workspace', scoped['inputSchema']['required'])
+
+    def test_workspace_rename_routes_only_scoped_title(self):
+        self.assertFalse(self.tool('kosh_workspace_rename', {'workspace': 'w', 'title': 'Renamed'})['isError'])
+        self.assertEqual(self.client.calls[-1], ('/api/workspaces/rename', {'workspace_id': 'w', 'title': 'Renamed'}, False))
+        self.assertTrue(self.tool('kosh_workspace_rename', {'workspace': 'w', 'title': 'x' * 121})['isError'])
+        self.assertEqual(len(self.client.calls), 1)
+
+    def test_screening_tools_require_scope_versions_and_explicit_choices(self):
+        self.assertFalse(self.tool('kosh_screening_state', {'workspace': 'w'})['isError'])
+        self.assertEqual(self.client.calls[-1], ('/api/screening?workspace_id=w', None, False))
+        with tempfile.TemporaryDirectory() as folder:
+            selected = Path(folder) / 'criteria.json'
+            criteria = {'include': ['Original reports'], 'exclude': ['No outcome']}
+            selected.write_text(json.dumps(criteria), encoding='utf-8')
+            args = {'workspace': 'w', 'version': 3, 'file': str(selected)}
+            self.assertFalse(self.tool('kosh_screening_criteria_save', args)['isError'])
+            self.assertEqual(self.client.calls[-1], ('/api/screening/criteria', {'workspace_id': 'w', 'expected_version': 3, 'criteria': criteria}, False))
+            selected.write_text('not valid JSON', encoding='utf-8')
+            self.assertTrue(self.tool('kosh_screening_criteria_save', args)['isError'])
+        decision = {'workspace': 'w', 'document': 'd', 'version': 4, 'stage': 'title_abstract', 'decision': 'maybe'}
+        self.assertFalse(self.tool('kosh_screening_decision_save', decision)['isError'])
+        self.assertEqual(self.client.calls[-1], ('/api/screening/decision', {'workspace_id': 'w', 'document_id': 'd',
+            'expected_version': 4, 'stage': 'title_abstract', 'decision': 'maybe', 'reason': ''}, False))
+        for invalid in ({'stage': 'automatic'}, {'decision': 'review'}, {'version': True}, {'url': 'https://example.test'}):
+            self.assertTrue(self.tool('kosh_screening_decision_save', {**decision, **invalid})['isError'])
+        self.assertEqual(len(self.client.calls), 3)
 
     def test_citation_style_tools_read_only_explicit_local_file_and_fixed_routes(self):
         self.assertFalse(self.tool('kosh_citation_styles', {})['isError'])

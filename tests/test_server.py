@@ -59,6 +59,17 @@ class BoundaryTests(unittest.TestCase):
     def test_document_reads_require_session(self):
         self.assertEqual(self.request('/api/file?id=fixture', token=False)[0], 401)
 
+    def test_favicons_are_public_static_assets_with_the_correct_mime(self):
+        root = Path(__file__).resolve().parents[1]
+        for suffix, filename, mime in (('ico', 'App.ico', 'image/x-icon'), ('svg', 'Kosh.svg', 'image/svg+xml')):
+            with self.subTest(suffix=suffix):
+                status, headers, content = self.request('/favicon.' + suffix, token=False)
+                self.assertEqual(status, 200)
+                self.assertEqual(headers['Content-Type'], mime)
+                self.assertEqual(content, (root / 'assets' / filename).read_bytes())
+        self.assertIn(b'<link rel="icon" href="/favicon.ico">', self.request('/', token=False)[2])
+        self.assertEqual(self.request('/api/workspaces/rename', token=False, method='POST', body={'title': 'Fixture'})[0], 401)
+
     def test_research_path_assets_are_served_with_expected_types(self):
         for name in ('overview', 'screening', 'verify'):
             for extension, mime in (('js', 'text/javascript'), ('css', 'text/css')):

@@ -91,6 +91,27 @@ for(const name of ['overview','screening','verify']){
  assert.match(main.innerHTML,/id="discovery-form"/);assert.match(main.innerHTML,/id="discovery-query"/);
  for(const provider of ['pubmed','crossref','europepmc','openalex'])assert.ok(main.innerHTML.includes('value="'+provider+'"'),'Find retains '+provider);
 }
+// The guide exposes each actual destination and gates workspace-only actions.
+{
+ const main={innerHTML:''};
+ const guide={state:{workspace:'one',data:{capabilities:{}},models:[]},guideIndex:0,escapeHTML:String,applyHints(){},localStorage:{setItem(){}},$:()=>main};
+ vm.createContext(guide);
+ vm.runInContext(app.slice(app.indexOf('const guideSteps='),app.indexOf('function showGuide'))+'\n'+fn(app,'renderGuide'),guide);
+ const destinations=['create-workspace','guide-discover','guide-screen','guide-read','guide-evidence','guide-synthesise','guide-write','guide-verify','guide-tools'];
+ for(const [index,action] of destinations.entries()){
+  guide.guideIndex=index;guide.renderGuide();
+  assert.ok(main.innerHTML.includes('data-guide-action data-action="'+action+'"'));
+  assert.doesNotMatch(main.innerHTML,/\d+\. \d+ /);
+  assert.equal(main.innerHTML.includes('Skip / close guide'),index<8);
+  assert.equal(main.innerHTML.includes('>Finish<'),index===8);
+ }
+ guide.state.workspace=null;
+ for(let index=1;index<9;index++){
+  guide.guideIndex=index;guide.renderGuide();
+  assert.match(main.innerHTML,/Create a workspace first \(step 1\)\./);
+  assert.doesNotMatch(main.innerHTML,/data-guide-action/);
+ }
+}
 // Read landing uses real workspace filtering, escaping and the reading-state guard.
 {
  const main={innerHTML:''},hostile='<img src=x onerror="attack()"> & <script>bad()</script>';
@@ -100,7 +121,7 @@ for(const name of ['overview','screening','verify']){
   {id:'archived',workspace_id:'one',kind:'pdf',name:'Archived fixture',archived:true},
   {id:'foreign',workspace_id:'two',kind:'pdf',name:'Other project source'}
  ]};
- const saved={workspace_id:'one',sources:[{document_id:'pdf-one',status:'reading',last_page:7},{document_id:'text-one',status:'unread',last_page:1}],resume:{document_id:'text-one',page:3}};
+ const saved={workspace_id:'one',sources:[{document_id:'pdf-one',status:'reading',last_page:7}],resume:{document_id:'text-one',page:3}};
  const readerContext={state:{workspace:'one',view:'read',doc:null,data,readSequence:0},readerRoot:()=>main,activeSplit:()=>false,
   headline:(title,subtitle)=>'<h1>'+title+'</h1><p>'+subtitle+'</p>',empty:(title,subtitle,action)=>title+subtitle+action,
   clearTimeout(){},readingHidePopover(){},Map,Set,Promise};
@@ -189,7 +210,8 @@ for(const name of ['overview','screening','verify']){
  assert.match(main.innerHTML,/1 active source/);assert.match(main.innerHTML,/claim links are not loaded/);
  assert.doesNotMatch(main.innerHTML,/4 active sources|5 citation markers/,'Rendered counts follow the selected workspace');
  overviewContext.state.workspace=null;overviewView.render(main);
- assert.match(main.innerHTML,/data-action="create-workspace"/);assert.doesNotMatch(main.innerHTML,/overview-path/);
+ assert.match(main.innerHTML,/data-action="create-workspace"/);assert.match(main.innerHTML,/data-action="getting-started"/);
+ assert.match(main.innerHTML,/data-action="export-options">Restore a backup/);assert.doesNotMatch(main.innerHTML,/overview-path/);
  console.log('Overview counts and workspace isolation checks passed');
 }
 (async()=>{
@@ -197,6 +219,15 @@ for(const name of ['overview','screening','verify']){
  await context.setView('unregistered');assert.equal(context.state.view,'fixture','Unknown ids cannot become the current view');assert.equal(rendered,1);
  for(const id of ['library','read','write','evidence','discover']){await context.setView(id);assert.equal(context.state.view,id,'Built-in id remains supported: '+id);}
  context.flushEdits=async()=>false;await context.setView('fixture');assert.equal(context.state.view,'discover','Failed edit flush blocks module navigation too');
- context.flushEdits=async()=>true;context.state.workspace=null;await context.setView('library');assert.equal(context.state.view,'overview','Without a workspace, navigation opens the create-workspace Overview');
+ context.flushEdits=async()=>true;context.state.workspace=null;context.state.data.workspaces=[];context.workspace=()=>null;
+ let notice;context.notify=(...args)=>{notice=args;};
+ await context.setView('library');assert.equal(context.state.view,'overview','Without a workspace, navigation stays on Overview');
+ context.updateChrome();
+ assert.equal(node('#workspace-title').textContent,'Welcome');
+ assert.match(node('#workspace-select').innerHTML,/>No workspace</);
+ assert.equal(notice[0],'Create a workspace first to open All sources.');
+ assert.equal(notice[3].label,'Create workspace');
+ assert.deepEqual(nav.filter(item=>item.getAttribute('aria-current')==='page').map(item=>item.dataset.view),['overview']);
+ assert.ok(nav.find(item=>item.dataset.view==='library').classList.contains('needs-workspace'));
  console.log('Shell registry, dispatch and sidebar checks passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

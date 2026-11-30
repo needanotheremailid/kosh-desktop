@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'../ui/app.js'),'utf8');
 const slice=(from,to)=>{const start=app.indexOf(from),end=app.indexOf(to,start);assert.ok(start>=0&&end>start,'Missing '+from);return app.slice(start,end);};
-const source=slice('function bibliographyMissing(','async function exportMetadataWarning(')+slice('function receiptGuidance(','\nfunction showReceipt(');
+const source=slice('function publicationIdentifier(','async function lookupPublication(')+slice('function bibliographyMissing(','async function exportMetadataWarning(')+slice('function receiptGuidance(','\nfunction showReceipt(');
 const calls=[],notices=[],storage=new Map();let statusHTML='';
 const context={console,Math,String,Array,Set,Map,JSON,Number,
  CSS:{escape:value=>value},
@@ -61,5 +61,11 @@ completeState.items=[{id:'d1',row:{title:'Catalogue title',author_list:[{family:
  const second=context.receiptGuidance(receipts);
  assert.ok(!second.includes('Kosh cites exactly')&&second.includes('missing citation fields'),'First-use explanation appears once');
  assert.equal(context.receiptGuidance([{status:'ready',document:{id:'c',kind:'pdf',name:'c.pdf',metadata:{title:'T',authors:'A',year:'1',doi:'d'}}}]),'','Complete sources need no guidance');
+ const withIdentifiers=context.receiptGuidance([
+   {status:'ready',document:{id:'doi',kind:'pdf',name:'Paper.pdf',metadata:{doi:'10.1234/fixture'}}},
+   {status:'ready',document:{id:'pmid',kind:'pdf',name:'Another.pdf',metadata:{pmid:'12345'}}},
+   {status:'ready',document:{id:'none',kind:'txt',name:'Notes.txt',metadata:{}}}
+ ]);
+ assert.match(withIdentifiers,/data-complete-ids="doi,pmid">Fill details from DOI \/ PMID/);
  console.log('Complete details UI: parity, reviewed-field save, version and provenance bounds, export warning and import guidance passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

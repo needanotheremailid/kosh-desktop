@@ -11,18 +11,20 @@ window.KoshScreening = (() => {
     if (!workspaces.has(workspaceId)) workspaces.set(workspaceId, {
       value:null, sequence:0, pending:null, writing:null, attemptedIntent:null,
       signature:null, reloadRequired:false, error:'', message:'', filter:'undecided', stage:'title_abstract',
-      reasons:new Map(), expanded:new Set(), criteriaDraft:null, criteriaOpen:null, rowErrors:new Map()
+      reasons:new Map(), expanded:new Set(), criteriaDraft:null, criteriaOpen:false, rowErrors:new Map(), query:''
     });
     return workspaces.get(workspaceId);
   }
   function sourceSignature(workspaceId) {
-    return JSON.stringify(state.data.documents.filter(doc => doc.workspace_id === workspaceId).map(doc => [doc.id,!!doc.archived]));
+    return JSON.stringify(state.data.documents.filter(doc => doc.workspace_id === workspaceId).map(doc => [doc.id,!!doc.archived,doc.metadata_version,doc.pages]));
   }
   function current(workspaceId, ticket, value) {
     return !state.stopped && workspaceId === state.workspace && ticket.intent === state.intent && ticket.sequence === value.sequence;
   }
   function repaint(workspaceId) {
-    if (!state.stopped && state.workspace === workspaceId && ['screen','overview'].includes(state.view)) render();
+    if (state.stopped || state.workspace !== workspaceId) return;
+    if (['screen','overview'].includes(state.view)) render();
+    else if (state.view === 'library' && typeof renderLibraryResults === 'function') renderLibraryResults();
   }
   function needsLoad(workspaceId, value) {
     return value.attemptedIntent !== state.intent || value.signature !== sourceSignature(workspaceId);
@@ -58,6 +60,18 @@ window.KoshScreening = (() => {
     if (workspaceId === state.workspace && needsLoad(workspaceId,value)) void load(workspaceId);
     return value.value?.flow || null;
   }
+  function recordSummary(workspaceId,id) {
+    const record = workspaces.get(workspaceId)?.value?.records[id];
+    if (record?.full_text) return {...record.full_text,stage:'full_text'};
+    if (record?.title_abstract) return {...record.title_abstract,stage:'title_abstract'};
+    return null;
+  }
+  const stageLabels = {title_abstract:'Title & abstract',full_text:'Full text'};
+  const decisionLabels = {include:'Included',maybe:'Maybe',exclude:'Excluded'};
+  function badge(workspaceId,id) {
+    const record = recordSummary(workspaceId,id);
+    return record ? '<span class="screen-badge" title="'+html(stageLabels[record.stage])+'">'+html(decisionLabels[record.decision])+'</span>' : '';
+  }
   function reasonKey(stage, id) { return stage + ':' + id; }
   function recordFor(value, id) { return value.value.records[id]?.[value.stage] || null; }
   function activeSources(value) {
@@ -67,21 +81,64 @@ window.KoshScreening = (() => {
     const record = recordFor(value,doc.id);
     return filter === 'all' || (filter === 'undecided' ? !record : record?.decision === filter);
   }
-  function flowLine(flow) {
+  function previewFor(doc,value) {
+    const abstract=String(doc.metadata?.abstract||'').trim();
+    return abstract ? {label:'Index abstract',text:abstract} : {label:'Opening extracted text (page 1)',text:value.value.previews?.[doc.id]||''};
+  }
+  function matchesSearch(doc,value) {
+    const words=value.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const metadata=doc.metadata||{};
+    const authors=(metadata.author_list||[]).map(author=>[author.literal,author.given,author.family].filter(Boolean).join(' '));
+    const haystack=[doc.name,metadata.title,metadata.authors,...authors,previewFor(doc,value).text].join(' ').toLowerCase();
+    return words.every(word=>haystack.includes(word));
+  }
+  const flowCounts = flow => [
+    ['Identified',flow.identified],['Screened at title/abstract',flow.title_abstract_screened],
+    ['Excluded at title/abstract',flow.title_abstract_excluded],['Assessed at full text',flow.full_text_assessed],
+    ['Excluded at full text',flow.full_text_excluded],['Included',flow.included],['Awaiting final decision',flow.undecided]
+  ];
+  function flowLine(flow,disabled) {
     const reasons = Object.entries(flow.full_text_excluded_by_reason).map(([reason,count]) => html(reason) + ': ' + html(count)).join('; ');
-    return '<section class="screen-section screen-flow" aria-label="Screening flow"><dl class="screen-flow-counts">' + [
-      ['Identified',flow.identified],['Screened at title/abstract',flow.title_abstract_screened],
-      ['Excluded at title/abstract',flow.title_abstract_excluded],['Assessed at full text',flow.full_text_assessed],
-      ['Excluded at full text',flow.full_text_excluded],['Included',flow.included],['Undecided',flow.undecided]
-    ].map(([label,count]) => '<div><dt>' + html(label) + ': </dt><dd>' + html(count) + '</dd></div>').join('') + '</dl>' +
+    return '<section class="screen-section screen-flow" aria-labelledby="screen-flow-title"><div class="screen-flow-heading"><h2 id="screen-flow-title">Overall screening flow</h2><div class="row-actions"><button class="button" data-screen-export="md"'+(disabled?' disabled':'')+'>Export flow summary (.md)</button><button class="button" data-screen-export="csv"'+(disabled?' disabled':'')+'>Export screening log (.csv)</button></div></div><dl class="screen-flow-counts">' + flowCounts(flow).map(([label,count]) => '<div><dt>' + html(label) + ': </dt><dd>' + html(count) + '</dd></div>').join('') + '</dl>' +
       (reasons ? '<p class="small muted">Full-text exclusion reasons — ' + reasons + '</p>' : '') +
-      '<p class="small muted">Included means included at full text. Undecided includes sources still awaiting a final decision. Filters below count decisions at the selected stage.</p></section>';
+      '<p class="small muted">Included counts full-text inclusions. The filters show decisions for the selected stage.</p></section>';
+  }
+  function flowMarkdown(saved) {
+    const inline=text=>String(text).replace(/\s*\r?\n\s*/g,' ').replace(/[\\<>\x60*_[\]&]/g,char=>'\\'+char);
+    const rules=Object.entries(saved.criteria).flatMap(([kind,items])=>['### '+(kind==='include'?'Include':'Exclude'),...(items.length?items.map(item=>'- '+inline(item)):['No criteria recorded.']),'']);
+    const reasons=Object.entries(saved.flow.full_text_excluded_by_reason);
+    return ['# Screening flow','', 'Saved manual screening decisions. Counts describe active sources.','',
+      '## Eligibility criteria','',...rules,'## Overall screening flow','',...flowCounts(saved.flow).map(([label,count])=>'- '+label+': '+count),'',
+      '## Full-text exclusion reasons','',...(reasons.length?reasons.map(([reason,count])=>'- '+inline(reason)+': '+count):['No reasons recorded.']),''].join('\n');
+  }
+  function screeningCsv(saved,docs) {
+    const cell=value=>{
+      let text=String(value??'');
+      if (/^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(text)) text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    };
+    const rows=[['Title','Authors','Year','DOI','PMID','Title and abstract decision','Title and abstract reason','Title and abstract date','Full text decision','Full text reason','Full text date']];
+    for (const doc of docs.filter(item=>!item.archived&&item.workspace_id===saved.workspace_id)){
+      const metadata=doc.metadata||{},record=saved.records[doc.id];
+      const authors=metadata.authors||(metadata.author_list||[]).map(author=>author.literal||[author.family,author.given].filter(Boolean).join(', ')).join('; ');
+      const values=stage=>[record?.[stage]?.decision,record?.[stage]?.reason,record?.[stage]?.decided_at];
+      rows.push([metadata.title||doc.name,authors,metadata.year,metadata.doi,metadata.pmid,...values('title_abstract'),...values('full_text')]);
+    }
+    return '\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+  }
+  function downloadScreening(format,saved,docs) {
+    const md=format==='md';
+    const url=URL.createObjectURL(new Blob([md?flowMarkdown(saved):screeningCsv(saved,docs)],{type:(md?'text/markdown':'text/csv')+';charset=utf-8'}));
+    const link=document.createElement('a');
+    link.href=url;link.download=md?'screening-flow.md':'screening-log.csv';
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   function criteriaSection(value) {
     const draft = value.criteriaDraft || {include:value.value.criteria.include.join('\n'),exclude:value.value.criteria.exclude.join('\n')};
-    const hasCriteria = value.value.criteria.include.length || value.value.criteria.exclude.length;
-    const open = value.criteriaOpen ?? !hasCriteria;
-    return '<details class="screen-section" id="screen-criteria"' + (open ? ' open' : '') + '><summary>Eligibility criteria</summary><p class="small muted">Your own rules, one criterion per line. Changes save only when you press Save criteria.</p>' +
+    const include=value.value.criteria.include.length, exclude=value.value.criteria.exclude.length;
+    const label=include||exclude?include+' include, '+exclude+' exclude':'not set yet — click to add';
+    return '<details class="screen-section" id="screen-criteria"' + (value.criteriaOpen ? ' open' : '') + '><summary>Eligibility criteria · '+label+'</summary><p class="small muted">Your own rules, one criterion per line. Changes save only when you press Save criteria.</p>' +
       '<div class="screen-criteria-fields"><label for="screen-include">Include if<textarea id="screen-include" rows="3" data-screen-criteria="include">' + html(draft.include) + '</textarea></label>' +
       '<label for="screen-exclude">Exclude if<textarea id="screen-exclude" rows="3" data-screen-criteria="exclude">' + html(draft.exclude) + '</textarea></label></div>' +
       '<button class="button" data-screen-save-criteria' + (value.writing || value.pending || value.reloadRequired ? ' disabled' : '') + '>Save criteria</button></details>';
@@ -91,19 +148,21 @@ window.KoshScreening = (() => {
     const reason = value.reasons.has(key) ? value.reasons.get(key) : record?.reason || '';
     const authors = Array.isArray(metadata.authors) ? metadata.authors.join(', ') : metadata.authors;
     const expanded = value.expanded.has(doc.id), error = value.rowErrors.get(key);
+    const preview=previewFor(doc,value), history=value.value.records[doc.id]?.history||[];
     const abstractId = 'screen-abstract-' + doc.id, reasonId = 'screen-reason-' + doc.id, errorId = 'screen-error-' + doc.id;
     return '<article class="screen-row" tabindex="0" data-screen-row="' + html(doc.id) + '"><div class="screen-source-copy"><h2>' + html(metadata.title || doc.name || 'Untitled source') + '</h2>' +
       ([authors,metadata.year,doc.kind].some(Boolean) ? '<p class="small muted">' + [authors,metadata.year,doc.kind].filter(Boolean).map(html).join(' · ') + '</p>' : '') +
-      (metadata.abstract ? '<p class="screen-abstract' + (expanded ? ' is-expanded' : '') + '" id="' + html(abstractId) + '">' + html(metadata.abstract) + '</p><button class="text-button" data-screen-more="' + html(doc.id) + '" aria-expanded="' + expanded + '" aria-controls="' + html(abstractId) + '">' + (expanded ? 'Show less' : 'Show more') + '</button>' : '') +
+      (preview.text ? '<p class="screen-preview-label small muted">'+html(preview.label)+'</p><p class="screen-abstract' + (expanded ? ' is-expanded' : '') + '" id="' + html(abstractId) + '">' + html(preview.text) + '</p><button class="text-button" data-screen-more="' + html(doc.id) + '" aria-expanded="' + expanded + '" aria-controls="' + html(abstractId) + '">' + (expanded ? 'Show less' : 'Show more') + '</button>' : '') +
       '</div><div class="screen-source-actions"><div class="screen-decisions" role="group" aria-label="Decision for this source">' + ['include','maybe','exclude'].map(choice => '<button class="button" data-screen-decision="' + choice + '" aria-pressed="' + (record?.decision === choice) + '"' + (value.writing || value.pending || value.reloadRequired ? ' disabled' : '') + '>' + {include:'Include',maybe:'Maybe',exclude:'Exclude'}[choice] + '</button>').join('') + '</div>' +
       '<input class="screen-reason" type="text" maxlength="2000" id="' + html(reasonId) + '" data-screen-reason="' + html(doc.id) + '" value="' + html(reason) + '" placeholder="Reason (required to exclude at full text)" aria-label="Reason' + (value.stage === 'full_text' ? ' (required to exclude at full text)' : ' (optional at title and abstract)') + '" aria-describedby="' + html(errorId) + '"' + (error ? ' aria-invalid="true"' : '') + '>' +
       '<p class="error-text small" id="' + html(errorId) + '" data-screen-row-status="' + html(doc.id) + '" role="status">' + html(error || '') + '</p>' +
       '<div class="screen-row-footer">' + (record ? '<span class="small muted"><time datetime="' + html(record.decided_at) + '" title="Decided ' + html(record.decided_at) + '">Decided ' + html(typeof dateLabel === 'function' ? dateLabel(record.decided_at) : record.decided_at) + '</time></span>' : '') +
-      '<button class="text-button" data-screen-open="' + html(doc.id) + '">Open in Read</button></div></div></article>';
+      '<button class="text-button" data-screen-open="' + html(doc.id) + '">Open in Read</button>' +
+      (history.length?'<details class="screen-history"><summary>Decision history ('+history.length+')</summary><ul>'+[...history].reverse().map(prior=>'<li>'+html(stageLabels[prior.stage])+' · '+html(decisionLabels[prior.decision])+' · <time datetime="'+html(prior.decided_at)+'">'+html(prior.decided_at)+'</time>'+(prior.reason?' — '+html(prior.reason):'')+'</li>').join('')+'</ul></details>':'')+'</div></div></article>';
   }
   function setBusy(busy) {
     if (!host?.isConnected || state.view !== 'screen') return;
-    for (const button of host.querySelectorAll('[data-screen-decision],[data-screen-save-criteria]')) button.disabled = busy;
+    for (const button of host.querySelectorAll('[data-screen-decision],[data-screen-save-criteria],[data-screen-export]')) button.disabled = busy;
     if (busy) host.querySelector('#screen-status').textContent = 'Saving your manual changes…';
   }
   async function save(workspaceId, route, fields, nextId = null) {
@@ -165,7 +224,7 @@ window.KoshScreening = (() => {
     if (value.stage === 'title_abstract' && choice === 'exclude' && value.value.records[id]?.full_text) error = 'This source already has a full-text decision. Review it at Full text; title/abstract exclusion is unavailable.';
     if (error) {value.rowErrors.set(key,error); renderPage(host); return;}
     value.rowErrors.delete(key);
-    const visible = activeSources(value).filter(source => matchesFilter(value,source));
+    const visible = activeSources(value).filter(source => matchesFilter(value,source)&&matchesSearch(source,value));
     const index = visible.findIndex(source => source.id === id);
     const nextId = value.filter === 'undecided' ? (visible[index + 1] || visible[index - 1])?.id : null;
     void save(workspaceId,'/screening/decision',{document_id:id,stage:value.stage,decision:choice,reason},nextId);
@@ -173,6 +232,7 @@ window.KoshScreening = (() => {
   function bind(page, workspaceId, value) {
     page.addEventListener('input',event => {
       const target = event.target;
+      if (target.id === 'screen-search' && !event.isComposing) {value.query=target.value;renderPage(host);return;}
       if (target.dataset.screenReason !== undefined) {
         value.reasons.set(reasonKey(value.stage,target.dataset.screenReason),target.value);
         value.rowErrors.delete(reasonKey(value.stage,target.dataset.screenReason));
@@ -184,13 +244,25 @@ window.KoshScreening = (() => {
         value.criteriaOpen = true;
       }
     });
+    page.addEventListener('compositionend',event=>{
+      if(event.target.id==='screen-search'){value.query=event.target.value;renderPage(host);}
+    });
     page.querySelector('#screen-criteria')?.addEventListener('toggle',event => {if (page.isConnected && state.workspace === workspaceId) value.criteriaOpen = event.target.open;});
     page.addEventListener('click',event => {
       if (workspaceId !== state.workspace || state.stopped) return;
       const button = event.target.closest('button'); if (!button || button.disabled) return;
-      if (button.dataset.screenDecision) choose(workspaceId,button.closest('[data-screen-row]').dataset.screenRow,button.dataset.screenDecision);
+      if (button.dataset.screenExport) downloadScreening(button.dataset.screenExport,value.value,documents());
+      else if (button.dataset.screenDecision) choose(workspaceId,button.closest('[data-screen-row]').dataset.screenRow,button.dataset.screenDecision);
       else if (button.dataset.screenFilter) {value.filter = button.dataset.screenFilter; renderPage(host);}
-      else if (button.dataset.screenStage) {value.stage = button.dataset.screenStage; renderPage(host);}
+      else if (button.dataset.screenStage) {
+        const nextStage = button.dataset.screenStage;
+        if (nextStage !== value.stage) {
+          value.stage = nextStage;
+          const pool = activeSources(value).filter(doc => matchesSearch(doc,value));
+          if (!pool.some(doc => matchesFilter(value,doc)) && pool.some(doc => matchesFilter(value,doc,'undecided'))) value.filter = 'undecided';
+        }
+        renderPage(host);
+      }
       else if (button.dataset.screenMore) {
         const id = button.dataset.screenMore;
         if (value.expanded.has(id)) value.expanded.delete(id); else value.expanded.add(id);
@@ -232,18 +304,20 @@ window.KoshScreening = (() => {
       main.innerHTML = heading + '<div id="screen-page">' + status + '</div>';
       bind(main.querySelector('#screen-page'),workspaceId,value); return;
     }
-    const all = activeSources(value), visible = all.filter(doc => matchesFilter(value,doc));
-    const filterBar = '<div class="screen-controls"><div class="screen-filter" role="group" aria-label="Filter decisions">' + Object.entries(filters).map(([key,label]) => '<button class="button" data-screen-filter="' + key + '" aria-pressed="' + (value.filter === key) + '">' + label + ' (' + all.filter(doc => matchesFilter(value,doc,key)).length + ')</button>').join('') + '</div>' +
-      '<div class="screen-stage" role="group" aria-label="Screening stage">' + [['title_abstract','Title & abstract'],['full_text','Full text']].map(([key,label]) => '<button class="button" data-screen-stage="' + key + '" aria-pressed="' + (value.stage === key) + '">' + html(label) + '</button>').join('') + '</div></div>';
+    const all=activeSources(value).filter(doc=>matchesSearch(doc,value)), visible=all.filter(doc=>matchesFilter(value,doc));
+    const filterBar='<div class="screen-controls"><div class="screen-stage" role="group" aria-label="Screening stage">'+Object.entries(stageLabels).map(([key,label])=>'<button class="button" data-screen-stage="'+key+'" aria-pressed="'+(value.stage===key)+'">'+html(label)+'</button>').join('')+'</div>'+
+      '<div class="screen-filter" role="group" aria-label="Filter decisions">'+Object.entries(filters).map(([key,label])=>'<button class="button" data-screen-filter="'+key+'" aria-pressed="'+(value.filter===key)+'">'+label+' ('+all.filter(doc=>matchesFilter(value,doc,key)).length+')</button>').join('')+'</div>'+
+      '<label class="screen-search" for="screen-search">Search sources<input type="search" id="screen-search" value="'+html(value.query)+'" placeholder="Filter by title, author or text…"></label></div>';
     const noSources = !documents().some(doc => !doc.archived);
-    const empty = noSources ? '<p>No active sources yet. <button class="text-button" data-view="discover">Open Find to add sources</button></p>' :
+    const empty = noSources ? '<p>No active sources yet. <button class="button" data-view="discover">Open Find to add sources</button></p>' :
+      value.query.trim() ? '<p>No sources match this search and decision filter.</p>' :
       '<p>No sources in this filter.' + (value.filter === 'undecided' ? ' Everything at this stage is decided, or no sources are ready for this stage.' : '') + ' Choose another filter or stage.</p>';
-    main.innerHTML = heading + '<div id="screen-page">' + flowLine(value.value.flow) + criteriaSection(value) + filterBar +
+    main.innerHTML = heading + '<div id="screen-page">' + flowLine(value.value.flow,!!(value.pending||value.writing||value.reloadRequired)) + criteriaSection(value) + filterBar +
       '<p class="small muted">Focus a source row and press i to Include, m for Maybe or e to Exclude. Shortcuts do not run while typing a reason.</p>' + status +
       '<div class="screen-sources">' + (visible.length ? visible.map(doc => sourceRow(doc,value)).join('') : empty) + '</div></div>';
     bind(main.querySelector('#screen-page'),workspaceId,value);
     restoreFocus();
   }
   window.KoshViews.register({id:'screen',title:'Screen',subtitle:'Your manual eligibility decisions',render:renderPage});
-  return {counts,load,render:renderPage};
+  return {counts,load,recordSummary,badge,flowMarkdown,screeningCsv,render:renderPage};
 })();

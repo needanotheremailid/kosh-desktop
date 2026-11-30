@@ -64,7 +64,10 @@ function load(context,source,...names){vm.createContext(context);vm.runInContext
 {const block=app.slice(app.indexOf('const paletteCommands=['),app.indexOf('];',app.indexOf('const paletteCommands=[')));
  const actions=[...block.matchAll(/action:'([a-z-]+)'/g)].map(m=>m[1]),views=[...block.matchAll(/view:'([a-z]+)'/g)].map(m=>m[1]);
  assert.ok(actions.length>10);for(const name of actions)assert.ok(app.includes("name==='"+name+"'"),'Palette action without a handler: '+name);
- for(const view of views)assert.ok(['overview','library','read','write','evidence','discover','screen','synthesise','verify'].includes(view),view);}
+ const navigation=[...block.matchAll(/label:'Go to ([^']+)',group:'Go to'[^\n]*view:'([a-z]+)'/g)].map(([,label,view])=>[label,view]);
+ assert.deepEqual(navigation,[['Overview','overview'],['1 Find','discover'],['2 Screen','screen'],['3 Read','read'],['4 Extract','evidence'],['5 Synthesise','synthesise'],['6 Write','write'],['7 Verify','verify'],['All sources','library']]);
+ assert.deepEqual(views.slice(0,9),navigation.map(([,view])=>view),'Navigation commands form the first group');
+ assert.ok(block.includes("label:'Rename workspace'"),'Rename is reachable from the palette');}
 
 // Stopped gate: every catch/finally that writes the page directly checks state.stopped first.
 {const allowed=new Set(['reviewer.js:21']);const failures=[];

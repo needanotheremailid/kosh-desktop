@@ -209,11 +209,13 @@ window.KoshAutoBackup = (() => {
     if (tools) {
       const compatibility = element('details');
       compatibility.append(element('summary', 'Portable browser ZIP alternative · 47 MiB limit'));
-      for (const node of [...tools.childNodes]) compatibility.append(node);
-      tools.append(element('h3', 'Local workspace backup & restore'));
+      const heading = tools.querySelector('h3');
+      for (const node of [...tools.childNodes]) if (node !== heading) compatibility.append(node);
+      const actions = element('div', undefined, 'backup-actions');
       const save = element('button', 'Save workspace ZIP locally', 'button primary'), restore = element('button', 'Choose ZIP & preview restore', 'button'), preferences = element('button', 'Automatic backup preferences & saved sets', 'button');
       save.addEventListener('click', saveLocal);restore.addEventListener('click', openLocal);preferences.addEventListener('click', open);
-      tools.append(save, restore, preferences, element('p', 'Local ZIPs include history, support larger libraries and restore into a separate workspace. Earlier backups remain; no overwrite or pruning.', 'muted small'), compatibility);
+      actions.append(save, restore, preferences);
+      tools.append(actions, element('p', 'Local ZIPs include history and support larger libraries. Restore creates a separate workspace and retains earlier backups.', 'muted small'), compatibility);
     }
     find('[data-auto-close]').addEventListener('click', () => { if (!busy) dialog.close(); else errorText('Wait for completion or use Cancel current operation. Approved restore cannot be interrupted.'); });
     dialog.addEventListener('cancel', event => { if (busy) {event.preventDefault();errorText('Use Cancel current operation, then wait for its safe checkpoint. Approved restore cannot be interrupted.');} });

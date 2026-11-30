@@ -1,5 +1,7 @@
 [
   "runtime-files.json",
+  "assets/App.ico",
+  "assets/Kosh.svg",
   "backend.py",
   "reading.py",
   "project_review.py",

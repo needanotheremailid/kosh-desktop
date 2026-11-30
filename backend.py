@@ -797,6 +797,14 @@ class Store:
                 with self.db:
                     self.db.execute("INSERT INTO workspaces VALUES(:id,:title,:created_at)", workspace)
                 return workspace
+            if method == "POST" and route == "/api/workspaces/rename":
+                if set(body) != {"workspace_id", "title"}:
+                    raise AppError("Workspace rename requires only a workspace ID and name.")
+                title = text_value(body["title"], "Workspace name", 120, False).strip()
+                workspace = self._workspace(body["workspace_id"])
+                with self.db:
+                    self.db.execute("UPDATE workspaces SET title=? WHERE id=?", (title, workspace["id"]))
+                return {**workspace, "title": title}
             if method == "POST" and route == "/api/import":
                 return self._import(body)
             if method == "POST" and route == "/api/search":

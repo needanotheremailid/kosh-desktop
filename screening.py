@@ -149,7 +149,18 @@ class Screening:
                     flow['included'] += 1
             if not (title and title['decision'] == 'exclude') and not (full and full['decision'] in {'include', 'exclude'}):
                 flow['undecided'] += 1
-        return {**copy.deepcopy(state), 'flow': flow}
+        # Join only opening pages and bound the text before returning it to the interface.
+        opening_pages = self.store.db.execute(
+            'SELECT d.id, d.metadata, substr(p.text, 1, 600) AS opening '
+            'FROM documents d JOIN pages p ON p.document_id=d.id AND p.page=1 '
+            'WHERE d.workspace_id=? AND d.archived=0',
+            (state['workspace_id'],))
+        previews = {}
+        for row in opening_pages:
+            opening = row['opening'].strip()
+            if opening and not str(json.loads(row['metadata']).get('abstract') or '').strip():
+                previews[row['id']] = opening
+        return {**copy.deepcopy(state), 'flow': flow, 'previews': previews}
 
     def dispatch(self, method, route, payload):
         if method == 'GET':

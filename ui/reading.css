@@ -25,7 +25,7 @@
 .reading-duplicate-pair{border-top:1px solid var(--line);padding-block:var(--radius-lg)}
 .reading-duplicate-columns{display:flex;gap:var(--radius-lg);flex-wrap:wrap}
 .reading-duplicate-columns>section{flex:1;min-width:var(--list-w);overflow-wrap:anywhere;padding:var(--radius-lg);background:var(--sunk)}
-.reading-page{position:relative;display:block;width:100%;max-width:100%;margin-inline:auto;background:var(--surface);isolation:isolate;container-type:inline-size}
+.reading-page{position:relative;display:block;width:100%;margin-inline:auto;background:var(--surface);isolation:isolate;container-type:inline-size}
 .reading-page>img{display:block;width:100%;height:auto;margin:0;max-width:100%;border:0;box-shadow:none}
 .reading-word-layer,.reading-highlight-layer{position:absolute;inset:0}
 .reading-highlight-layer{pointer-events:none;z-index:1}
@@ -43,3 +43,9 @@
 [data-design=stacks] #reading-capture{max-width:calc(var(--panel-w) * 2)}
 [data-design=commonplace] .reading-tools{padding-block:var(--radius-lg)}
 [data-design=commonplace] .reading-annotations{max-height:var(--panel-w)}
+.reading-quick,.reader-zoom{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.reading-quick{margin-top:6px}
+.reading-quick label{margin:0;color:var(--ink-2);font-size:13px}
+.reading-quick select,.reading-quick .button,.reader-zoom .button{min-height:30px;padding-block:3px;font-size:13px}
+.reader-zoom output{min-width:4ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.reader-zoom{margin-left:auto}

@@ -59,4 +59,40 @@ function fixture(){
   await sentence.click('[data-verify-open-citation="0"]');
   assert.deepEqual(sentence.c.opened,[docId,2],'Readable preview keeps the original source/page action');
  }
+ const repeated=fixture();
+ repeated.c.state.data.notes[0].body='First sentence '+marker+'.\nSecond sentence '+marker+'.';
+ repeated.c.draftCitationEntries=()=>[{marker,doc:repeated.c.state.data.documents[0],page:2,count:2,valid:true}];
+ repeated.render();await tick();
+ assert.deepEqual(repeated.main.querySelectorAll('[class="verify-citation-sentence"]').map(row=>row.textContent),['First sentence .','Second sentence .']);
+ // A citation can attach a passage, and checking remains a separate explicit operation.
+ const bridge=fixture();
+ const anchored='The lantern result '+marker+' agrees with the test.';
+ bridge.c.state.data.notes[0].body='Earlier sentence. '+anchored+' Next sentence.';
+ bridge.overrides.set('/document?id='+docId,async()=>({id:docId,workspace_id:'one',text_pages:[{page:1,text:'Wrong page'},{page:2,text:'An exact lantern excerpt.'}]}));
+ bridge.overrides.set('/reading/claim',async data=>{
+   const reading=bridge.records.one;
+   reading.claims.push({id:'new',...data});reading.version++;return copy(reading);
+ });
+ bridge.render();await tick();
+ await bridge.click('[data-verify-review-citation="0"]');
+ assert.match(bridge.main.textContent,/An exact lantern excerpt/);
+ assert.doesNotMatch(bridge.main.textContent,/Wrong page/);
+ assert.ok(bridge.main.querySelector('[data-verify-save-bridge]').disabled);
+ const excerpt=bridge.main.querySelector('#verify-claim-excerpt');
+ excerpt.value='An exact lantern excerpt.';await bridge.fire('input',excerpt);
+ await bridge.click('[data-verify-save-bridge]');await tick();
+ assert.deepEqual(bridge.calls.find(call=>call.route==='/reading/claim').data,{
+   workspace_id:'one',expected_version:7,note_id:'n1',note_version:1,
+   claim_anchor:anchored,status:'attached',document_id:docId,page:2,excerpt:excerpt.value
+ });
+ assert.match(bridge.main.textContent,/Claim link recorded \(Attached\)/);
+ assert.equal(bridge.main.querySelector('[data-verify-review-citation="0"]'),null);
+ assert.equal(bridge.calls.filter(call=>call.route==='/reading/claim').length,1);
+ const references=fixture();
+ references.c.state.data.notes[0].body='This claim cites a reference '+otherMarker+'.';
+ references.overrides.set('/document?id='+doc2,async()=>({id:doc2,workspace_id:'one',text_pages:[{page:1,text:'First section'},{page:2,text:'Second section'}]}));
+ references.render();await tick();await references.click('[data-verify-review-citation="0"]');
+ const location=references.main.querySelector('#verify-claim-page');location.value='2';await references.fire('change',location);
+ assert.match(references.main.querySelector('#verify-claim-source').textContent,/Second section/);
+ assert.ok(references.calls.every(call=>call.data===null),'Opening and picking a section only reads the source');
  console.log('Verify page, claims, conflicts, workspace guards and citation sentence previews passed');})().catch(e=>{console.error(e);process.exitCode=1;});

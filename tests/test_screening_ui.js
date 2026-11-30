@@ -56,7 +56,7 @@ class Element {
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject}; };
-const initial = workspace_id => ({workspace_id, version:7, criteria:{include:['Original lantern studies'],exclude:['No usable outcome']}, records:{},
+const initial = workspace_id => ({workspace_id, version:7, criteria:{include:['Original lantern studies'],exclude:['No usable outcome']}, records:{}, previews:{b:'<script>fixture</script> Opening lantern methods'},
   flow:{identified:3,title_abstract_screened:0,title_abstract_excluded:0,full_text_assessed:0,full_text_excluded:0,full_text_excluded_by_reason:{},included:0,undecided:3}});
 const decision = (value, reason = '') => ({decision:value, reason, decided_at:'2026-11-12T18:00:00Z'});
 function fixture() {
@@ -125,6 +125,21 @@ function fixture() {
   assert.match(f.main.innerHTML,/&lt;script&gt;bad\(\)&lt;\/script&gt;/,'Abstract escaped');
   assert.equal(f.main.querySelector('#screen-criteria').open,false,'Existing criteria collapsed initially');
   assert.match(f.main.textContent,/Second source\.txt/,'Filename fallback');
+  assert.match(f.main.textContent,/Opening extracted text \(page 1\)/);
+  assert.match(f.main.textContent,/Overall screening flow.*Awaiting final decision/);
+  assert.match(f.main.textContent,/Eligibility criteria · 1 include, 1 exclude/);
+  assert.ok(f.main.innerHTML.indexOf('screen-stage')<f.main.innerHTML.indexOf('screen-filter'),'Stage precedes filters');
+  await f.input('#screen-search','opening lantern');
+  assert.deepEqual(f.main.querySelectorAll('[data-screen-row]').map(row=>row.dataset.screenRow),['b']);
+  await f.input('#screen-search','');
+  assert.equal(f.main.querySelectorAll('[data-screen-row]').length,3);
+  const exported=f.saved.get('one');
+  const csv=f.api.screeningCsv(exported,[{id:'a',workspace_id:'one',name:'  =formula',metadata:{authors:'"Quoted", author'}},{id:'b',workspace_id:'one',archived:true,name:'Archived'}]);
+  assert.ok(csv.includes('"\'  =formula","""Quoted"", author"'),'Potential formulas are neutralized and entire fields are escaped');
+  assert.doesNotMatch(csv,/Archived/);
+  assert.match(f.api.flowMarkdown(exported),/## Eligibility criteria[\s\S]*Awaiting final decision: 3/);
+  assert.ok(f.main.querySelector('[data-screen-export="md"]'));
+  assert.ok(f.main.querySelector('[data-screen-export="csv"]'));
   await f.click('[data-screen-more="a"]');
   assert.equal(f.main.querySelector('[data-screen-more="a"]').getAttribute('aria-expanded'),'true');
   await f.click('[data-screen-open="a"]'); assert.equal(f.context.opened,'a');
@@ -135,9 +150,10 @@ function fixture() {
   await f.click('[data-screen-filter="include"]');
   assert.equal(f.main.querySelector('[data-screen-decision="include"]').getAttribute('aria-pressed'),'true');
   assert.match(f.main.textContent,/2026/,'Decision timestamp displayed');
-  await f.click('[data-screen-filter="all"]');
   await f.click('[data-screen-stage="full_text"]');
+  assert.equal(f.main.querySelector('[data-screen-filter="undecided"]').getAttribute('aria-pressed'),'true','Switching to Full text falls back from an empty Included filter to Undecided');
   assert.equal(f.main.querySelectorAll('[data-screen-row]').length,1,'Full text only includes eligible title/abstract sources');
+  await f.click('[data-screen-filter="all"]');
   const before = f.posts().length;
   await f.click('[data-screen-decision="exclude"]');
   assert.equal(f.posts().length,before,'Full-text exclusion requires a reason locally');
@@ -298,7 +314,7 @@ function fixture() {
   const overviewState = overview.saved.get('one'); overviewState.flow.included = 2; overviewState.flow.undecided = 1;
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../ui/overview.js'),'utf8'),overview.context);
   overview.context.render(); await tick();
-  assert.match(overview.main.textContent,/2 included sources · 1 undecided source/);
+  assert.match(overview.main.textContent,/2 included sources · 1 source awaiting final decision/);
   assert.equal(overview.main.querySelector('[data-view="screen"]').disabled,false);
   assert.equal(overview.calls.length,1,'Overview loads screening counts in the background');
   console.log('Screening page, decisions, conflicts and workspace guards passed');

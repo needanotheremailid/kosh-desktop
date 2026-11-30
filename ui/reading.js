@@ -33,11 +33,12 @@ function readingResetWorkspace(){
 function readingPublish(data){if(readingModel.data&&readingModel.data.version>data.version)return;readingModel.data=data;for(const callback of readingModel.listeners){try{callback(data);}catch(error){notify('Reading records loaded, but a view could not refresh: '+error.message,true,true);}}readingUpdateLibrary();readingRenderAnnotations();}
 const KoshReading={
  current(){readingResetWorkspace();return readingModel.data;},
+ invalidate(){readingModel.data=null;readingModel.load=null;readingModel.generation++;},
  onChange(callback){readingModel.listeners.add(callback);return ()=>readingModel.listeners.delete(callback);},
  async load(force=false){
   readingResetWorkspace();if(!state.workspace)return null;if(readingModel.data&&!force)return readingModel.data;if(readingModel.load&&!force)return readingModel.load;
-  const workspace=state.workspace,generation=++readingModel.generation;
-  const pending=request('/reading?workspace_id='+encodeURIComponent(workspace)).then(data=>{if(workspace!==state.workspace||generation!==readingModel.generation)throw new Error('Workspace changed before reading state loaded.');readingPublish(data);return readingModel.data;}).finally(()=>{if(readingModel.load===pending)readingModel.load=null;});
+  const workspace=state.workspace,epoch=readingModel.epoch,generation=++readingModel.generation;
+  const pending=request('/reading?workspace_id='+encodeURIComponent(workspace)).then(data=>{if(workspace!==state.workspace||epoch!==readingModel.epoch)throw new Error('Workspace changed before reading state loaded.');if(generation!==readingModel.generation)return KoshReading.load();readingPublish(data);return readingModel.data;}).finally(()=>{if(readingModel.load===pending)readingModel.load=null;});
   readingModel.load=pending;return pending;
  },
  mutate(route,body,shouldSend){
@@ -64,7 +65,7 @@ function readingMountLibrary(){
  readingResetWorkspace();const target=$('.library-browse');if(!target||$('#reading-library-controls'))return;
  ($('#library-filters')||target).insertAdjacentHTML('beforeend','<div class="reading-library-controls" id="reading-library-controls"><label>Reading state<select id="reading-filter-status">'+readingStatusOptions(readingModel.filter.status,true)+'</select></label><label class="reading-favorite-filter"><input type="checkbox" id="reading-filter-favorite" '+(readingModel.filter.favorite?'checked':'')+'> Favorites</label><label>Tag<input type="search" id="reading-filter-tag" placeholder="Exact tag" value="'+escapeHTML(readingModel.filter.tag)+'"></label><label>Collection<input type="search" id="reading-filter-collection" placeholder="Collection name" value="'+escapeHTML(readingModel.filter.collection)+'"></label><button class="text-button" data-reading-action="clear-filters">Clear reading filters</button><p class="small muted">Tags and collection names match whole saved labels.</p></div>');
  target.insertAdjacentHTML('beforeend','<p id="reading-library-message" class="small muted" role="status">Loading reading organization…</p><div id="reading-resume"></div>');($('#library-filters')||target).insertAdjacentHTML('beforeend','<details class="reading-duplicate-review"><summary>Review possible duplicate sources</summary><p class="muted small">Compare sources with matching titles or DOI. Originals and their citation IDs stay separate.</p><button class="button" data-reading-action="duplicates">Find review candidates</button><div id="reading-duplicates" aria-live="polite"></div></details>');
- KoshReading.load().then(()=>{if(state.view==='library')renderLibraryResults();}).catch(error=>{const host=$('#reading-library-message');if(host)host.innerHTML=escapeHTML(error.message)+' <button class="text-button" data-reading-action="retry-state">Retry</button>';});
+ KoshReading.load().then(()=>{if(state.view==='library')renderLibraryResults();}).catch(error=>{if(state.stopped)return;const host=$('#reading-library-message');if(host)host.innerHTML=escapeHTML(error.message)+' <button class="text-button" data-reading-action="retry-state">Retry</button>';});
  readingUpdateLibrary();
 }
 function readingUpdateLibrary(){
@@ -76,15 +77,16 @@ function readingUpdateLibrary(){
  host.innerHTML=doc||note?'<section class="reading-resume"><div><strong>Continue '+escapeHTML(resume.view==='write'&&note?note.title||'Untitled note':doc?sourceLabel(doc):note.title||'Untitled note')+'</strong>'+(doc?'<p class="small muted">'+(doc.kind==='pdf'?'File page ':'Section ')+escapeHTML(resume.page)+(doc.archived?' · Archived source retained':'')+'</p>':'')+(resume.next_action?'<p>'+escapeHTML(resume.next_action)+'</p>':'<p class="muted small">Pick up where you last saved your place.</p>')+'</div>'+(doc?'<button class="button" data-reading-action="resume">Continue reading</button>':'')+(note?'<button class="button" data-reading-action="resume-draft">Continue draft</button>':'')+'</section>':'';
 }
 function readingDecorateLibraryRows(){
- if(state.view!=='library')return;for(const button of $$('[data-document]',$('#library-results'))){const doc=state.data.documents.find(d=>d.id===button.dataset.document);if(!doc)continue;const source=readingSource(doc.id),host=button.closest('.source-main');if(!host||$('.reading-source-labels',host))continue;
- host.insertAdjacentHTML('beforeend','<div class="reading-source-labels small">'+escapeHTML((source.favorite?'Favorite · ':'')+(readingStatuses.find(s=>s[0]===source.status)?.[1]||'Unread'))+(source.tags.length?' · '+source.tags.map(escapeHTML).join(', '):'')+(source.collection?' · '+escapeHTML(source.collection):'')+'</div>');}readingUpdateLibrary();
+ if(state.view!=='library')return;for(const button of $$('.source-main [data-document]',$('#library-results'))){const doc=state.data.documents.find(d=>d.id===button.dataset.document);if(!doc)continue;const source=readingSource(doc.id),host=button.closest('.source-main');if(!host||$('.reading-source-labels',host))continue;
+ host.insertAdjacentHTML('beforeend','<div class="reading-source-labels small">'+escapeHTML((source.favorite?'Favorite · ':'')+(readingStatuses.find(s=>s[0]===source.status)?.[1]||'Unread'))+(source.tags.length?' · '+source.tags.map(escapeHTML).join(', '):'')+(source.collection?' · '+escapeHTML(source.collection):'')+(window.KoshScreening?.badge(state.workspace,doc.id)||'')+'</div>');}readingUpdateLibrary();
 }
 function readingMountReader(){
  readingResetWorkspace();readingHidePopover();readingModel.pageGeneration++;readingModel.geometry=null;const host=$('.reader-tools-host')||$('.reader-margin');if(!host||!state.doc)return;
  host.insertAdjacentHTML('beforeend','<section class="reading-tools" id="reading-tools" aria-label="Reading organization and saved passages"><details><summary>Reading place and organization</summary><form id="reading-source-form"><label>Reading state<select id="reading-source-status">'+readingStatusOptions('unread')+'</select></label><label class="reading-check"><input type="checkbox" id="reading-source-favorite"> Favorite source</label><label>Tags · comma separated<input id="reading-source-tags" maxlength="1000"></label><label>Collection<input id="reading-source-collection" maxlength="120"></label><label>Next action<input id="reading-next-action" maxlength="1000" placeholder="What will you do next?"></label><p class="muted small">Your page is remembered automatically. Save to keep changes to these fields.</p><button class="button" id="reading-save-place" type="submit" disabled>Save reading place and details</button></form></details><p id="reading-state-message" class="muted small" role="status">Loading saved reading state…</p><section id="reading-capture" aria-label="Capture selected passage"></section><details class="reading-annotations" open><summary>Saved passages <span id="reading-annotation-count"></span></summary><label class="reading-check"><input id="reading-show-archived" type="checkbox" '+(readingModel.showArchived?'checked':'')+'> Show archived passages</label><div id="reading-annotation-list" aria-live="polite"></div></details></section>');
+ $('.read-heading')?.insertAdjacentHTML('afterend','<div class="reading-quick"><label for="reading-quick-status">Reading status</label><select id="reading-quick-status" disabled>'+readingStatusOptions('unread')+'</select><button type="button" class="button" data-reading-action="quick-favorite" aria-pressed="false" disabled>☆ Favorite</button></div>');
  const target={workspace:state.workspace,document:state.doc.id,page:state.page,generation:readingModel.pageGeneration};
  for(const element of $$('input,select',$('#reading-source-form')))element.disabled=true;
- readingRenderCapture();KoshReading.load().then(()=>{if(!readingRequestCurrent(target,readingCurrentPage()))return;readingFillSourceForm();readingRenderAnnotations();if(state.pageUnknown)state.pageUnknown=false;else readingRememberPage();}).catch(error=>{if(!readingRequestCurrent(target,readingCurrentPage()))return;$('#reading-state-message').innerHTML=escapeHTML(error.message)+' <button class="text-button" data-reading-action="retry-state">Retry</button>';});
+ readingRenderCapture();KoshReading.load().then(()=>{if(!readingRequestCurrent(target,readingCurrentPage()))return;readingFillSourceForm();readingRenderAnnotations();if(state.pageUnknown)state.pageUnknown=false;else readingRememberPage();}).catch(error=>{if(state.stopped)return;if(!readingRequestCurrent(target,readingCurrentPage())||!$('#reading-state-message'))return;$('#reading-state-message').innerHTML=escapeHTML(error.message)+' <button class="text-button" data-reading-action="retry-state">Retry</button>';});
 }
 // Page memory has its own timer. Beside a draft it only remembers the source's last page; the draft owns the resume record.
 function readingRememberPage(){
@@ -103,11 +105,47 @@ function readingRememberDraft(){
 function readingCurrentPage(){return {workspace:state.workspace,document:state.doc?.id,page:state.page,generation:readingModel.pageGeneration};}
 function readingFillSourceForm(){
  if(!$('#reading-source-form')||!state.doc||!readingModel.data)return;const source=readingSource(state.doc.id);
- const draft=readingPlaceDraft();$('#reading-source-status').value=draft?.status||source.status;$('#reading-source-favorite').checked=draft?draft.favorite:source.favorite;$('#reading-source-tags').value=draft?draft.tags:source.tags.join(', ');$('#reading-source-collection').value=draft?draft.collection:source.collection;$('#reading-next-action').value=draft?draft.next_action:readingModel.data.resume.document_id===state.doc.id?readingModel.data.resume.next_action:'';for(const element of $$('input,select',$('#reading-source-form')))element.disabled=false;$('#reading-save-place').disabled=false;$('#reading-state-message').textContent=draft?'Unsaved reading-place fields recovered. Save to retain them in the workspace.':'Original file stays unchanged. Reading place and annotations are separate local records.';
+ readingSyncQuickControls();
+ const draft=readingPlaceDraft();$('#reading-source-status').value=draft?.status||source.status;$('#reading-source-favorite').checked=draft?draft.favorite:source.favorite;$('#reading-source-tags').value=draft?draft.tags:source.tags.join(', ');$('#reading-source-collection').value=draft?draft.collection:source.collection;$('#reading-next-action').value=draft?draft.next_action:readingModel.data.resume.document_id===state.doc.id?readingModel.data.resume.next_action:'';for(const element of $$('input,select',$('#reading-source-form')))element.disabled=false;$('#reading-save-place').disabled=readingModel.busy;$('#reading-state-message').textContent=draft?'Unsaved reading-place fields recovered. Save to retain them in the workspace.':'Original file stays unchanged. Reading place and annotations are separate local records.';
 }
+function readingSyncQuickControls(){
+ const status=$('#reading-quick-status'),favorite=$('[data-reading-action="quick-favorite"]');
+ if(!status||!favorite||!state.doc||!readingModel.data)return;
+ const source=readingSource(state.doc.id);
+ status.value=source.status;favorite.textContent=source.favorite?'★ Favorite':'☆ Favorite';
+ favorite.setAttribute('aria-pressed',String(source.favorite));
+ status.disabled=favorite.disabled=readingModel.busy;
+ if(typeof readSourceButtons==='function'){const list=$('.reader-sources');if(list)list.innerHTML='<h3>Sources</h3>'+readSourceButtons(state.doc);}
+}
+async function readingQuickSave(field,value){
+ if(readingModel.busy||!state.doc||!readingModel.data)return;
+ const target=readingCurrentPage();
+ readingModel.busy=true;readingSyncQuickControls();
+ try{
+  await KoshReading.mutate('/reading/source',{document_id:target.document,[field]:value});
+  if(!readingRequestCurrent(target,readingCurrentPage())||!$('#reading-source-form'))return;
+  const draft=readingPlaceDraft();
+  if(draft){
+   const updated={...draft,[field]:value};
+   readingModel.placeDrafts.set(readingPlaceDraftKey(),updated);
+   try{localStorage.setItem('kosh-reading-place:'+readingPlaceDraftKey(),JSON.stringify(updated));}
+   catch{notify('Reading status saved. Other unsaved reading fields are kept in this window.',true,true);}
+  }
+ }catch(error){
+  if(state.stopped)return;
+  notify(error.message,true,true);
+ }finally{
+  readingModel.busy=false;
+  if(state.stopped)return;
+  if(readingRequestCurrent(target,readingCurrentPage())&&$('#reading-source-form'))readingFillSourceForm();
+ }
+}
+document.addEventListener('change',event=>{
+ if(event.target.id==='reading-quick-status')void readingQuickSave('status',event.target.value);
+});
 function readingRenderCapture(){
  const host=$('#reading-capture');if(!host||!state.doc)return;const draft=readingDraft();
- host.innerHTML='<h3>Capture a passage</h3><p class="muted small">'+(state.doc.kind==='pdf'&&state.readerMode==='page'?'Tip: drag across words on the page. A small bar offers Save highlight, Cite in draft and Ask about this.':'Tip: select words in the text. A small bar offers Save passage, Cite in draft and Ask about this.')+'</p>'+(draft.quote?'<blockquote class="reading-capture-quote">'+escapeHTML(draft.quote)+'</blockquote><label>Your comment<textarea id="reading-comment" rows="3" maxlength="8000">'+escapeHTML(draft.comment)+'</textarea></label><div class="reading-capture-actions"><button class="button primary" data-reading-action="save-annotation" '+(readingModel.busy?'disabled':'')+'>Save '+(state.doc.kind==='pdf'?'highlight':'passage')+'</button><button class="text-button" data-reading-action="clear-capture" '+(readingModel.busy?'disabled':'')+'>Discard capture draft</button></div><p id="reading-capture-message" class="muted small" role="status">Quote is preserved exactly; your comment is separate.</p>':'<p class="muted small">No passage selected. Image-only PDF pages need an OCR copy before word selection is available.</p>');
+ host.innerHTML='<h3>Capture a passage</h3><p class="muted small">'+(state.doc.kind==='pdf'&&state.readerMode==='page'?'Tip: drag across words on the page. A small bar offers Save highlight, Cite in draft and Ask about this.':'Tip: select words in the text. A small bar offers Save passage, Cite in draft and Ask about this.')+'</p>'+(draft.quote?'<blockquote class="reading-capture-quote">'+escapeHTML(draft.quote)+'</blockquote><label>Your comment<textarea id="reading-comment" rows="3" maxlength="8000">'+escapeHTML(draft.comment)+'</textarea></label><div class="reading-capture-actions"><button class="button primary" data-reading-action="save-annotation" '+(readingModel.busy?'disabled':'')+'>Save '+(state.doc.kind==='pdf'?'highlight':'passage')+'</button><button class="text-button" data-reading-action="clear-capture" '+(readingModel.busy?'disabled':'')+'>Discard capture draft</button></div><p id="reading-capture-message" class="muted small" role="status">Quote is preserved exactly; your comment is separate.</p>':'<p class="muted small">No passage selected. '+(state.doc.kind==='pdf'?'Image-only PDF pages need an OCR copy before word selection is available.':'Highlight any text in the reader to save or cite it.')+'</p>');
 }
 function readingRenderAnnotations(){
  const host=$('#reading-annotation-list');if(!host||!state.doc)return;readingRenderHighlights();if(host.contains(document.activeElement)&&document.activeElement.matches('[data-reading-comment-edit]'))return;const annotations=(readingModel.data?.annotations||[]).filter(a=>a.document_id===state.doc.id&&(readingModel.showArchived||!a.archived));
@@ -136,7 +174,7 @@ function readingSelectionRect(){const selection=window.getSelection();if(!select
 function readingSelectionChanged(text){readingSetCapture({quote:String(text||''),word_indices:null,rect:readingSelectionRect()});}
 async function readingMountPageImage(documentId,page){
  const canvas=$('#reader-canvas'),image=canvas&&$('img',canvas);if(!image||state.doc?.id!==documentId||state.page!==page)return;
- const target=readingCurrentPage(),wrapper=document.createElement('div');wrapper.className='reading-page';image.replaceWith(wrapper);wrapper.appendChild(image);
+ const target=readingCurrentPage(),wrapper=document.createElement('div');wrapper.className='reading-page';image.replaceWith(wrapper);wrapper.appendChild(image);if(typeof syncReaderZoom==='function')syncReaderZoom();
  const message=document.createElement('p');message.className='reading-geometry-message muted small';message.textContent='Loading selectable PDF words…';canvas.prepend(message);
  try{const geometry=await request('/reading/geometry?workspace_id='+encodeURIComponent(state.workspace)+'&document_id='+encodeURIComponent(documentId)+'&page='+page);if(!readingRequestCurrent(target,readingCurrentPage())||!wrapper.isConnected)return;readingModel.geometry=geometry;
   const marks=document.createElement('div');marks.className='reading-highlight-layer';marks.setAttribute('aria-hidden','true');wrapper.appendChild(marks);
@@ -182,7 +220,7 @@ document.addEventListener('submit',async event=>{
  if(event.target.id!=='reading-source-form')return;event.preventDefault();if(readingModel.busy)return;const target=readingCurrentPage(),button=$('#reading-save-place');readingModel.busy=true;button.disabled=true;
  readingCapturePlaceForm();const draft=readingPlaceDraft(),snapshot=JSON.stringify(draft),draftKey=readingPlaceDraftKey(),fields={document_id:state.doc.id,status:draft.status,favorite:draft.favorite,tags:draft.tags.split(',').map(t=>t.trim()).filter(Boolean),collection:draft.collection,last_page:state.page},nextAction=draft.next_action;
  try{await KoshReading.mutate('/reading/source',fields);await KoshReading.mutate('/reading/resume',{document_id:fields.document_id,page:target.page,note_id:state.note||null,view:state.view==='write'?'write':'read',panel:readingVisiblePanel(),next_action:nextAction});if(JSON.stringify(readingModel.placeDrafts.get(draftKey))===snapshot){readingModel.placeDrafts.delete(draftKey);try{localStorage.removeItem('kosh-reading-place:'+draftKey);}catch{notify('Reading place saved; browser recovery could not be cleared.',true,true);}}if(readingRequestCurrent(target,readingCurrentPage()))$('#reading-state-message').textContent='Reading place saved at '+(state.doc.kind==='pdf'?'file page ':'section ')+target.page+'.';}
- catch(error){if(state.stopped)return;if(readingRequestCurrent(target,readingCurrentPage()))$('#reading-state-message').textContent=error.message;notify(error.message,true,true);}finally{readingModel.busy=false;if(button.isConnected)button.disabled=false;}
+ catch(error){if(state.stopped)return;if(readingRequestCurrent(target,readingCurrentPage()))$('#reading-state-message').textContent=error.message;notify(error.message,true,true);}finally{readingModel.busy=false;if(state.stopped)return;if(button.isConnected)button.disabled=false;readingSyncQuickControls();}
 });
 document.addEventListener('click',async event=>{
  const action=event.target.closest('[data-reading-action]'),jump=event.target.closest('[data-reading-jump]'),note=event.target.closest('[data-reading-note]'),insert=event.target.closest('[data-reading-insert]'),archive=event.target.closest('[data-reading-archive]'),saveComment=event.target.closest('[data-reading-save-comment]');if(!action&&!jump&&!note&&!insert&&!archive&&!saveComment)return;
@@ -195,7 +233,8 @@ document.addEventListener('click',async event=>{
   if(jump){if(readingModel.busy)return notify('Wait for the reading save to finish.');const annotation=readingModel.data.annotations.find(a=>a.id===jump.dataset.readingJump);if(!annotation)return;readingModel.pendingJump=annotation;await openDocument(annotation.document_id,annotation.page,annotation.quote);readingApplyPendingJump();return;}
   if(note){if(readingModel.busy)return;const annotation=readingModel.data.annotations.find(a=>a.id===note.dataset.readingNote);if(annotation)await createNote('Passage from '+sourceLabel(state.doc),readingCitedBody(annotation));return;}
   const name=action.dataset.readingAction;
-  if(name==='clear-filters'){readingModel.filter={status:'all',favorite:false,tag:'',collection:''};$('#reading-filter-status').value='all';$('#reading-filter-favorite').checked=false;$('#reading-filter-tag').value='';$('#reading-filter-collection').value='';renderLibraryResults();}
+  if(name==='quick-favorite')await readingQuickSave('favorite',!readingSource(state.doc.id).favorite);
+  else if(name==='clear-filters'){readingModel.filter={status:'all',favorite:false,tag:'',collection:''};$('#reading-filter-status').value='all';$('#reading-filter-favorite').checked=false;$('#reading-filter-tag').value='';$('#reading-filter-collection').value='';renderLibraryResults();}
   else if(name==='resume'){if(readingModel.busy)return;const resume={...readingModel.data.resume};if(resume.document_id){await openDocument(resume.document_id,resume.page);if(state.view==='read'&&state.doc?.id===resume.document_id)readingRestorePanel(resume);}}
   else if(name==='resume-draft'){if(readingModel.busy)return;const resume={...readingModel.data.resume};if(resume.note_id){await selectNote(resume.note_id);if(state.view==='write'&&state.note===resume.note_id)readingRestorePanel(resume);}}
   else if(name==='retry-state'){await KoshReading.load(true);if(readingVisibleNow()){readingFillSourceForm();readingRenderAnnotations();}else renderLibraryResults();}

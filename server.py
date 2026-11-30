@@ -127,15 +127,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.command != 'GET':
                 self.send_content({'error': 'Unsupported route.'}, 404)
                 return
-            allowed = {'/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/app.css': ('app.css', 'text/css; charset=utf-8')}
-            allowed.update({('/'+name): (name, 'text/javascript; charset=utf-8' if name.endswith('.js') else 'text/css; charset=utf-8') for name in ('reading.js', 'reading.css', 'writing_review.js', 'writing_review.css', 'project_review.js', 'project_review.css', 'auto_backup.js', 'auto_backup.css', 'reviewer.js', 'reviewer.css', 'maintenance.js', 'updater.js', 'updater.css', 'revisions.js', 'revisions.css', 'installation_health.js', 'installation_health.css', 'research_workflows.js', 'research_workflows.css', 'overview.js', 'overview.css', 'screening.js', 'screening.css', 'verify.js', 'verify.css')})
+            allowed = {'/': ('ui/index.html', 'text/html; charset=utf-8'),
+                       '/app.js': ('ui/app.js', 'text/javascript; charset=utf-8'),
+                       '/app.css': ('ui/app.css', 'text/css; charset=utf-8'),
+                       '/favicon.ico': ('assets/App.ico', 'image/x-icon'),
+                       '/favicon.svg': ('assets/Kosh.svg', 'image/svg+xml')}
+            allowed.update({('/'+name): ('ui/'+name, 'text/javascript; charset=utf-8' if name.endswith('.js') else 'text/css; charset=utf-8') for name in ('reading.js', 'reading.css', 'writing_review.js', 'writing_review.css', 'project_review.js', 'project_review.css', 'auto_backup.js', 'auto_backup.css', 'reviewer.js', 'reviewer.css', 'maintenance.js', 'updater.js', 'updater.css', 'revisions.js', 'revisions.css', 'installation_health.js', 'installation_health.css', 'research_workflows.js', 'research_workflows.css', 'overview.js', 'overview.css', 'screening.js', 'screening.css', 'verify.js', 'verify.css')})
             if path not in allowed:
                 self.send_content({'error': 'Not found.'}, 404)
                 return
             name, mime = allowed[path]
             try:
-                content = (ROOT / 'ui' / name).read_bytes()
-                if name == 'index.html':
+                content = (ROOT / name).read_bytes()
+                if path == '/':
                     content = content.replace(b'__APP_TOKEN__', self.server.token.encode('ascii'))
                 self.send_content(content, content_type=mime)
             except OSError:

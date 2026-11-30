@@ -194,6 +194,19 @@ def build_parser():
         item.add_argument('--document', action='append', required=True)
         if name == 'research-packet':
             item.add_argument('--max-chars', type=int, default=24000)
+    item = commands.add_parser('screening-state', help='Read saved screening records in one local workspace')
+    item.add_argument('--workspace', required=True)
+    item = commands.add_parser('screening-criteria-save', help='Save manually supplied inclusion and exclusion criteria')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--file', required=True, type=Path)
+    item = commands.add_parser('screening-decision-save', help='Record one user-reviewed screening decision')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--document', required=True)
+    item.add_argument('--stage', required=True, choices=('title_abstract', 'full_text'))
+    item.add_argument('--decision', required=True, choices=('include', 'maybe', 'exclude'))
+    item.add_argument('--reason', default='')
     commands.add_parser('backup-status', help='Read automatic backup status; no files or preferences changed')
     commands.add_parser('update-status', help='Read local update status; no network request')
     item = commands.add_parser('reviewer-save', help='Save explicitly reviewed response fields without changing manuscript text')
@@ -261,6 +274,9 @@ def build_parser():
     literature_save.add_argument('--result', required=True)
     create = commands.add_parser('create-workspace', help='Create an empty managed workspace')
     create.add_argument('--title', required=True)
+    rename = commands.add_parser('workspace-rename', help='Rename one local workspace')
+    rename.add_argument('--workspace', required=True)
+    rename.add_argument('--title', required=True)
     import_ = commands.add_parser('import', help='Import only explicitly named files; one request per file')
     import_.add_argument('--workspace', required=True)
     import_.add_argument('files', nargs='+', type=Path)
@@ -388,6 +404,19 @@ def execute(args, client):
         return health
     if command == 'workspaces':
         return client.request('/api/workspaces')
+    if command == 'screening-state':
+        return client.request('/api/screening?' + urlencode({'workspace_id': args.workspace}))
+    if command == 'screening-criteria-save':
+        try:
+            criteria = json.loads(selected_bytes(args.file, 1024 * 1024).decode('utf-8-sig'))
+        except (ValueError, UnicodeError):
+            raise AgentError('Screening criteria must be UTF-8 JSON with include and exclude lists.') from None
+        return client.request('/api/screening/criteria', {
+            'workspace_id': args.workspace, 'expected_version': args.version, 'criteria': criteria})
+    if command == 'screening-decision-save':
+        return client.request('/api/screening/decision', {
+            'workspace_id': args.workspace, 'expected_version': args.version, 'document_id': args.document,
+            'stage': args.stage, 'decision': args.decision, 'reason': args.reason})
     if command in ('backup-status', 'update-status'):
         return client.request('/api/auto-backup' if command == 'backup-status' else '/api/updates/status')
     if command in ('research-packet', 'research-comparison'):
@@ -535,6 +564,8 @@ def execute(args, client):
         return client.request('/api/literature/save',{'workspace_id':args.workspace,'result_id':args.result})
     if command == 'create-workspace':
         return client.request('/api/workspaces', {'title': args.title})
+    if command == 'workspace-rename':
+        return client.request('/api/workspaces/rename', {'workspace_id': args.workspace, 'title': args.title})
     if command == 'save-metadata':
         if args.version < 0:
             raise AgentError('Metadata version must be zero or greater.')
