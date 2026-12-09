@@ -8,7 +8,10 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 
-import pymupdf
+try:
+    import pymupdf
+except ImportError:
+    pymupdf = None
 
 import backend as b
 
@@ -30,12 +33,29 @@ class DatasetCurationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = b.Store(Path(self.tmp.name))
         self.ws = self.store.dispatch('POST', '/api/workspaces', {'title': 'Synthetic Curation Study'})['id']
-        pdf_b64 = base64.b64encode(synthetic_pdf_bytes()).decode('ascii')
-        imp = self.store.dispatch('POST', '/api/import', {
-            'workspace_id': self.ws,
-            'files': [{'name': 'alpha_study.pdf', 'data': pdf_b64}],
-        })
-        self.doc_id = imp['results'][0]['document']['id']
+        if pymupdf is not None:
+            pdf_b64 = base64.b64encode(synthetic_pdf_bytes()).decode('ascii')
+            imp = self.store.dispatch('POST', '/api/import', {
+                'workspace_id': self.ws,
+                'files': [{'name': 'alpha_study.pdf', 'data': pdf_b64}],
+            })
+            self.doc_id = imp['results'][0]['document']['id']
+        else:
+            p1_text = (
+                'Cohort Alpha enrolled 124 adult participants across three centers.\n'
+                'Primary endpoint showed 18 percent reduction in recovery time.'
+            )
+            txt_b64 = base64.b64encode(p1_text.encode('utf-8')).decode('ascii')
+            imp = self.store.dispatch('POST', '/api/import', {
+                'workspace_id': self.ws,
+                'files': [{'name': 'alpha_study.txt', 'data': txt_b64}],
+            })
+            self.doc_id = imp['results'][0]['document']['id']
+            with self.store.db:
+                self.store.db.execute(
+                    'INSERT INTO pages(document_id,page,text) VALUES(?,?,?)',
+                    (self.doc_id, 2, 'Secondary follow up lasted 12 months with zero device failures.'),
+                )
 
     def tearDown(self):
         self.store.close()
@@ -92,8 +112,11 @@ class DatasetCurationTests(unittest.TestCase):
         prov_n = row['provenance']['n_patients']
         self.assertTrue(prov_n['verified'])
         self.assertEqual(prov_n['page'], 1)
-        self.assertEqual(prov_n['match_mode'], 'exact_words')
-        self.assertTrue(len(prov_n['rects']) >= 4)
+        if pymupdf is not None:
+            self.assertEqual(prov_n['match_mode'], 'exact_words')
+            self.assertTrue(len(prov_n['rects']) >= 4)
+        else:
+            self.assertEqual(prov_n['match_mode'], 'text_whole_word')
 
         prov_out = row['provenance']['outcome']
         self.assertTrue(prov_out['verified'])
@@ -184,17 +207,28 @@ class DatasetCurationTests(unittest.TestCase):
     def test_quote_verification_rejects_clinical_number_and_sign_mismatches(self):
         """Regression test for Opus 5.5 B1: never verify altered signs, doses, counts, or substrings."""
         import dataset_curation as dc
-        doc = pymupdf.open()
-        p1 = doc.new_page()
-        p1.insert_text((72, 72), 'In 145 patients receiving 1.5 mg daily, the difference was insignificant (p > 0.05).')
-        p1.insert_text((72, 100), 'Mean change was -2.3 points among 25 patients with post-')
-        p1.insert_text((72, 120), 'operative monitoring completed at twelve months.')
-        raw_pdf = doc.tobytes()
-        doc.close()
-        imp = self.store.dispatch('POST', '/api/import', {
-            'workspace_id': self.ws,
-            'files': [{'name': 'clinical_edge.pdf', 'data': base64.b64encode(raw_pdf).decode('ascii')}],
-        })
+        if pymupdf is not None:
+            doc = pymupdf.open()
+            p1 = doc.new_page()
+            p1.insert_text((72, 72), 'In 145 patients receiving 1.5 mg daily, the difference was insignificant (p > 0.05).')
+            p1.insert_text((72, 100), 'Mean change was -2.3 points among 25 patients with post-')
+            p1.insert_text((72, 120), 'operative monitoring completed at twelve months.')
+            raw_pdf = doc.tobytes()
+            doc.close()
+            imp = self.store.dispatch('POST', '/api/import', {
+                'workspace_id': self.ws,
+                'files': [{'name': 'clinical_edge.pdf', 'data': base64.b64encode(raw_pdf).decode('ascii')}],
+            })
+        else:
+            edge_text = (
+                'In 145 patients receiving 1.5 mg daily, the difference was insignificant (p > 0.05).\n'
+                'Mean change was -2.3 points among 25 patients with post-\n'
+                'operative monitoring completed at twelve months.'
+            )
+            imp = self.store.dispatch('POST', '/api/import', {
+                'workspace_id': self.ws,
+                'files': [{'name': 'clinical_edge.txt', 'data': base64.b64encode(edge_text.encode('utf-8')).decode('ascii')}],
+            })
         edge_doc = imp['results'][0]['document']['id']
         cur = dc.DatasetCuration(self.store)
 
@@ -218,10 +252,11 @@ class DatasetCurationTests(unittest.TestCase):
         # Genuine exact quote and line-break hyphenated word MUST verify
         ok_exact = cur.verify_quote(self.ws, edge_doc, 1, 'Mean change was -2.3 points')
         self.assertTrue(ok_exact['verified'])
-        self.assertEqual(ok_exact['match_mode'], 'exact_words')
-        ok_hyphen = cur.verify_quote(self.ws, edge_doc, 1, 'with postoperative monitoring completed')
-        self.assertTrue(ok_hyphen['verified'])
-        self.assertEqual(ok_hyphen['match_mode'], 'hyphen_wrapped')
+        self.assertEqual(ok_exact['match_mode'], 'exact_words' if pymupdf is not None else 'text_whole_word')
+        if pymupdf is not None:
+            ok_hyphen = cur.verify_quote(self.ws, edge_doc, 1, 'with postoperative monitoring completed')
+            self.assertTrue(ok_hyphen['verified'])
+            self.assertEqual(ok_hyphen['match_mode'], 'hyphen_wrapped')
 
         # Text-fallback whole-word check rejects substring matches ('5 patients' vs '25 patients')
         self.assertFalse(dc._match_whole_word_text('among 25 patients with follow-up', '5 patients'))

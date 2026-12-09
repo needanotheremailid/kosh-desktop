@@ -137,10 +137,13 @@ def _match_whole_word_text(page_text, quote):
     norm_page = _normalize_match_text(page_text)
     if not norm_quote or not norm_page:
         return False
+    # Left boundary rejects any adjacent word/digit/decimal/operator; right boundary allows a trailing sentence period
+    # ('.' not followed by a digit) while still blocking decimal continuations like '1' inside '1.5'.
+    right_chars = TEXT_BOUNDARY_CHARS.replace('.', '')
     pattern = (
         r'(?<![' + TEXT_BOUNDARY_CHARS + r'])'
         + re.escape(norm_quote)
-        + r'(?![' + TEXT_BOUNDARY_CHARS + r'])'
+        + r'(?![' + right_chars + r']|\.\d)'
     )
     return re.search(pattern, norm_page) is not None
 
