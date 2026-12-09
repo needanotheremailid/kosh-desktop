@@ -34,7 +34,7 @@ SOURCE_FILES.add('workspace_archive.py')
 SOURCE_FILES.add('reviewer.py')
 SOURCE_FILES.update({'updater.py', 'updater_worker.py'})
 SOURCE_FILES.update({'ACCEPTANCE.md', 'installation_health.py', 'local_dialog.py'})
-SOURCE_FILES.update({'research_workflows.py', 'screening.py'})
+SOURCE_FILES.update({'research_workflows.py', 'screening.py', 'dataset_curation.py', 'writing_audit.py', 'methods_audit.py', 'venue_pack.py', 'vendor/electron/receipt.json'})
 
 
 def normalized_name(name):
@@ -53,6 +53,10 @@ def safe_relative(name):
 def source_allowed(name):
     path = safe_relative(name)
     return name in SOURCE_FILES or (path.parts[:2] == ('vendor', 'csl') and path.suffix.lower() in {'.js', '.json', '.csl', '.xml', '.md', ''}) or (
+        len(path.parts) >= 2 and path.parts[0] == 'electron'
+        and 'node_modules' not in path.parts
+        and path.suffix.lower() in {'.js', '.json', '.md'}
+    ) or (
         len(path.parts) >= 2 and path.parts[0] in {'native', 'ui', 'tests', 'assets', 'scripts'}
         and path.suffix.lower() in {'.cs', '.html', '.css', '.js', '.py', '.ico', '.png', '.jpg', '.svg'}
         and '__pycache__' not in path.parts)
@@ -208,8 +212,53 @@ def verify_payload_requirements(files, versions):
     required.update('legal/' + template.format(versions[name]) for name, template in LEGAL_TEMPLATES.items())
     if required - set(files):
         raise ValueError('Package is missing required application/runtime licence or corresponding-source material.')
-    if any(len(data) > 256 * 1024 * 1024 for data in files.values()) or sum(map(len, files.values())) > 1024 * 1024 * 1024:
+    if any(len(data) > 256 * 1024 * 1024 for data in files.values()) or sum(map(len, files.values())) > 1536 * 1024 * 1024:
         raise ValueError('Package exceeds installer file/total size bounds.')
+
+
+def electron_payload(files, electron_zip):
+    """Bundle a receipt-pinned local Electron Windows zip under tools/electron/ with its upstream notices."""
+    if electron_zip is None:
+        return
+    if 'vendor/electron/receipt.json' not in files:
+        raise ValueError('Pinned Electron receipt (vendor/electron/receipt.json) is missing from the source release.')
+    pinned = json.loads(files['vendor/electron/receipt.json'].decode('utf-8-sig'))
+    archive_path = electron_zip.resolve()
+    if archive_path.is_symlink() or not archive_path.is_file():
+        raise ValueError('Electron archive is missing or invalid.')
+    raw_zip = archive_path.read_bytes()
+    zip_sha = hashlib.sha256(raw_zip).hexdigest()
+    if len(raw_zip) != pinned.get('bytes') or zip_sha != pinned.get('sha256'):
+        raise ValueError(
+            f'Electron archive hash/size mismatch against vendor/electron/receipt.json '
+            f'(expected {pinned.get("sha256")} / {pinned.get("bytes")} bytes; got {zip_sha} / {len(raw_zip)} bytes).'
+        )
+    bundled = []
+    with zipfile.ZipFile(archive_path, 'r') as archive:
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            member = info.filename.replace('\\', '/')
+            safe_relative(member)
+            data = archive.read(info)
+            dest = 'tools/electron/' + member
+            if dest in files:
+                raise ValueError('Electron payload path collision: ' + dest)
+            files[dest] = data
+            bundled.append({'path': dest, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+    for req in ('tools/electron/electron.exe', 'tools/electron/LICENSE', 'tools/electron/LICENSES.chromium.html'):
+        if req not in files:
+            raise ValueError('Electron archive is missing required file: ' + req)
+    files['legal/electron-receipt.json'] = json.dumps({
+        'version': pinned.get('version', ''),
+        'archive': pinned.get('archive', archive_path.name),
+        'bytes': len(raw_zip),
+        'sha256': zip_sha,
+        'pinned_receipt': 'vendor/electron/receipt.json',
+        'files': len(bundled),
+        'uncompressed_bytes': sum(row['bytes'] for row in bundled),
+        'notices': ['tools/electron/LICENSE', 'tools/electron/LICENSES.chromium.html'],
+    }, indent=2).encode('utf-8')
 
 
 def ocr_payload(files, directory):
@@ -310,6 +359,7 @@ def main():
     parser.add_argument('--compiler', type=Path, required=True)
     parser.add_argument('--legal-dir', type=Path, required=True, help='Complete verified dependency-license/source bundle; copied under legal/')
     parser.add_argument('--components-dir', type=Path, required=True, help='Prepared approved OCR components and hash receipts')
+    parser.add_argument('--electron-zip', type=Path, default=None, help='Optional verified local Electron Windows zip; copied under tools/electron/')
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists() or not output.parent.is_dir():
@@ -318,11 +368,14 @@ def main():
         raise ValueError('Run through build-installer.ps1 or python -E -s so user/environment modules cannot shadow the copied runtime.')
     files = read_source(args.source_zip)
     build = identity(files)
+    for dev_only in [k for k in files if k.startswith('electron/test/') or k == 'electron/README.md']:
+        files.pop(dev_only, None)
     versions = runtime_payload(files)
     legal_payload(files, args.legal_dir, versions)
     ocr_payload(files, args.components_dir)
     csl_payload(files)
     tex_payload(files)
+    electron_payload(files, args.electron_zip)
     verify_payload_requirements(files, versions)
     installer = ROOT / 'native' / 'Installer.cs'
     if not installer.is_file() or not args.compiler.is_file():

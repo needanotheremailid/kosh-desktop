@@ -1,0 +1,14 @@
+{
+  "name": "kosh-electron-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal offline Electron desktop shell for Kosh local research desk",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "electron": "^41.3.0"
+  }
+}

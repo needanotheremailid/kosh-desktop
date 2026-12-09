@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
                        '/app.css': ('ui/app.css', 'text/css; charset=utf-8'),
                        '/favicon.ico': ('assets/App.ico', 'image/x-icon'),
                        '/favicon.svg': ('assets/Kosh.svg', 'image/svg+xml')}
-            allowed.update({('/'+name): ('ui/'+name, 'text/javascript; charset=utf-8' if name.endswith('.js') else 'text/css; charset=utf-8') for name in ('reading.js', 'reading.css', 'writing_review.js', 'writing_review.css', 'project_review.js', 'project_review.css', 'auto_backup.js', 'auto_backup.css', 'reviewer.js', 'reviewer.css', 'maintenance.js', 'updater.js', 'updater.css', 'revisions.js', 'revisions.css', 'installation_health.js', 'installation_health.css', 'research_workflows.js', 'research_workflows.css', 'overview.js', 'overview.css', 'screening.js', 'screening.css', 'verify.js', 'verify.css')})
+            allowed.update({('/'+name): ('ui/'+name, 'text/javascript; charset=utf-8' if name.endswith('.js') else 'text/css; charset=utf-8') for name in ('reading.js', 'reading.css', 'writing_review.js', 'writing_review.css', 'project_review.js', 'project_review.css', 'auto_backup.js', 'auto_backup.css', 'reviewer.js', 'reviewer.css', 'maintenance.js', 'updater.js', 'updater.css', 'revisions.js', 'revisions.css', 'installation_health.js', 'installation_health.css', 'research_workflows.js', 'research_workflows.css', 'overview.js', 'overview.css', 'screening.js', 'screening.css', 'verify.js', 'verify.css', 'dataset_curation.js', 'dataset_curation.css', 'verify_audit.js', 'verify_audit.css', 'venue_pack.js', 'venue_pack.css')})
             if path not in allowed:
                 self.send_content({'error': 'Not found.'}, 404)
                 return
@@ -266,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
                         return
                     except (UpdateError, UpgradeError) as error:
                         raise AppError(str(error), 409) from None
-                binaries = {'/api/file', '/api/page', '/api/export', '/api/backup'}
+                binaries = {'/api/file', '/api/page', '/api/export', '/api/dataset/export', '/api/backup'}
                 if (self.command == 'GET' and path in binaries) or (self.command == 'POST' and path == '/api/export'):
                     content, mime, filename = self.server.store.file_response(path, body if self.command == 'POST' else query)
                     self.send_content(content, content_type=mime, filename=filename)

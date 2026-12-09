@@ -11,7 +11,13 @@ foreach ($folder in @('native','ui','tests')) {
         if ($file.Extension -in @('.cs','.html','.css','.js','.py')) { $files += $file.FullName.Substring($appRoot.Length + 1).Replace('\','/') }
     }
 }
-$files += @('LICENSE', 'runtime-files.json', 'scripts/fetch_local_components.py', 'scripts/fetch_csl_components.py', 'scripts/fetch_tex_components.py', 'scripts/sign-release.ps1', 'SIGNING.md','vendor/tex/receipt.json','vendor/tex/LICENSE.tectonic')
+if (Test-Path -LiteralPath (Join-Path $appRoot 'electron') -PathType Container) {
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $appRoot 'electron') -File -Recurse) {
+        $rel = $file.FullName.Substring($appRoot.Length + 1).Replace('\','/')
+        if ($rel -notlike 'electron/node_modules/*' -and $file.Extension -in @('.js','.json','.md')) { $files += $rel }
+    }
+}
+$files += @('LICENSE', 'runtime-files.json', 'scripts/fetch_local_components.py', 'scripts/fetch_csl_components.py', 'scripts/fetch_tex_components.py', 'scripts/sign-release.ps1', 'SIGNING.md','vendor/tex/receipt.json','vendor/tex/LICENSE.tectonic','vendor/electron/receipt.json')
 foreach ($vendorFile in Get-ChildItem -LiteralPath (Join-Path $appRoot 'vendor\csl') -File -Recurse) {
     $files += $vendorFile.FullName.Substring($appRoot.Length + 1).Replace('\','/')
 }

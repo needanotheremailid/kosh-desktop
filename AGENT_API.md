@@ -4,7 +4,24 @@ Workspace backups from 1.0.0-rc.6 or later carry a `screening` object (backwards
 
 Use the fixed CLI or MCP stdio adapter to control the running local app. Start Kosh first. The bundled edition needs no system Python: use `.\runtime\python.exe -E -s agent.py ...` from its installation. The examples below use `python.exe` for a source edition; substitute the bundled interpreter as appropriate.
 
-The **Kosh 1.0.0-rc.7** interface has 70 tools; rc.6 had 66. Four new explicit tools add workspace rename and version-guarded screening reads/writes (`workspace-rename`, `screening-state`, `screening-criteria-save`, `screening-decision-save`). This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
+The **Kosh 1.0.0-rc.8** interface has **80 tools** (`1.0.0-rc.7` had 70; `rc.6` had 66). Ten new explicit, version-guarded tools add structured dataset curation & single-page verbatim quote verification (`dataset-state`, `dataset-schema-save`, `dataset-row-save`, `dataset-verify`, `dataset-export`), read-only 6-category writing & clean-public-language auditing (`writing-audit`), 4-phase clean-room methods/stats auditing (`methods-audit-state`, `methods-audit-save`), and local-only venue & reviewer pack management (`venue-pack-state`, `venue-pack-save`). This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
+
+## New structured dataset, verification audit and venue pack tools — 1.0.0-rc.8
+
+```powershell
+python.exe agent.py dataset-state --workspace WORKSPACE_ID
+python.exe agent.py dataset-schema-save --workspace WORKSPACE_ID --version DATASET_VERSION --file 'C:\selected\schema.json'
+python.exe agent.py dataset-row-save --workspace WORKSPACE_ID --version DATASET_VERSION --file 'C:\selected\row.json'
+python.exe agent.py dataset-verify --workspace WORKSPACE_ID --version DATASET_VERSION
+python.exe agent.py dataset-export --workspace WORKSPACE_ID --format xlsx --output 'C:\existing\outputs\curated.xlsx'
+python.exe agent.py writing-audit --workspace WORKSPACE_ID --note NOTE_ID --version NOTE_VERSION
+python.exe agent.py methods-audit-state --workspace WORKSPACE_ID
+python.exe agent.py methods-audit-save --workspace WORKSPACE_ID --version AUDIT_VERSION --kind gap --file 'C:\selected\gap.json'
+python.exe agent.py venue-pack-state --workspace WORKSPACE_ID --note NOTE_ID
+python.exe agent.py venue-pack-save --workspace WORKSPACE_ID --version VENUE_VERSION --kind venues --file 'C:\selected\venues.json'
+```
+
+Matching MCP names: `kosh_dataset_state`, `kosh_dataset_schema_save`, `kosh_dataset_row_save`, `kosh_dataset_verify`, `kosh_dataset_export`, `kosh_writing_audit`, `kosh_methods_audit_state`, `kosh_methods_audit_save`, `kosh_venue_pack_state`, and `kosh_venue_pack_save`. Workspace backups omit `dataset`, `methods_audit` and `venue_pack` keys when unused (`version == 0`) to preserve rc.6/rc.7 backup compatibility, and validate/remap them into a fresh workspace when present. `writing-audit` is strictly read-only and detection-only: it never modifies author prose or contacts any cloud AI detector. `venue-pack` stays strictly local; adversarial critique previews return a prepared prompt (`sent: false`) for explicit consent via `assist-preview` / `assist-send`.
 
 ## New workspace and screening tools — 1.0.0-rc.7
 
@@ -271,7 +288,7 @@ Backup defaults to current originals/notes/metadata/chats/evidence and reading o
 
 ## MCP stdio configuration
 
-`mcp_server.py` exposes **70 tools in 1.0.0-rc.7** (rc.6 had 66; rc.5 had 63), including workspace rename and the version-guarded screening tools described above. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
+`mcp_server.py` exposes **80 tools in 1.0.0-rc.8** (`1.0.0-rc.7` had 70; `rc.6` had 66; `rc.5` had 63), including structured dataset curation, read-only 6-category writing audits, 4-phase methods/stats auditing, and local venue/reviewer pack tools described above. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
 
 ```json
 {"mcpServers":{"kosh":{"command":"C:\\chosen\\Kosh\\runtime\\python.exe","args":["-E","-s","C:\\chosen\\Kosh\\mcp_server.py"]}}}
@@ -284,6 +301,10 @@ For a separate data directory, append `--data-dir` and its explicit path. Start 
 | `kosh_health`, `kosh_workspaces`, `kosh_workspace_state` | Identity, workspace metadata or explicitly scoped state reads |
 | `kosh_workspace_rename` | Rename one explicitly selected local workspace |
 | `kosh_screening_state`, `kosh_screening_criteria_save`, `kosh_screening_decision_save` | Read saved screening records/previews or save version-guarded criteria and user-reviewed decisions |
+| `kosh_dataset_state`, `kosh_dataset_schema_save`, `kosh_dataset_row_save`, `kosh_dataset_verify`, `kosh_dataset_export` | Custom extraction schema, curated rows, deterministic PDF verbatim-quote verification, and formula-guarded CSV/XLSX export |
+| `kosh_writing_audit` | Read-only 6-category writing/vocabulary audit, clean-public-language check, and citation-to-claim coverage; never mutates text |
+| `kosh_methods_audit_state`, `kosh_methods_audit_save` | 4-phase clean-room methods & statistics audit tracker (main-text gaps, appendix resolution, edge-case checks, code diffs) |
+| `kosh_venue_pack_state`, `kosh_venue_pack_save` | Local-only primary + 2 fallback target venues, policies, and repeat-author reviewer profile tags |
 | `kosh_research_overview`, `kosh_research_packet`, `kosh_research_comparison` | Read-only source-use metadata, bounded extracted-text packets or saved-evidence comparisons |
 | `kosh_project_review` | Selected-workspace saved-draft and recorded-claim checks, with Unknown incomplete totals; no readiness certification |
 | `kosh_reviewer_state`, `kosh_reviewer_save`, `kosh_reviewer_export` | Selected-workspace response reads, reviewed JSON/version save or explicit local saved-text export; manuscript text is unchanged |

@@ -181,14 +181,16 @@ $taskRequest = [Console]::In.ReadToEnd() | ConvertFrom-Json
 $taskService = $false
 $taskBrowser = $false
 $taskUnknown = $false
-$taskProcesses = Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='msedge.exe'"
+$taskProcesses = Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='msedge.exe' OR Name='electron.exe'"
 foreach ($taskProcess in $taskProcesses) {
     if (-not $taskProcess.CommandLine) { $taskUnknown = $true; continue }
     $taskLine = $taskProcess.CommandLine.ToLowerInvariant().Replace('/', '\')
     foreach ($taskData in $taskRequest.data_paths) {
         $taskMatch = $taskData.ToLowerInvariant().Replace('/', '\')
+        $taskEsc = [regex]::Escape($taskMatch)
         if ($taskProcess.Name -eq 'msedge.exe' -and $taskLine.Contains($taskMatch + '\edge-profile')) { $taskBrowser = $true }
-        if ($taskProcess.Name -ne 'msedge.exe' -and $taskLine.Contains('server.py') -and $taskLine.Contains($taskMatch)) { $taskService = $true }
+        if ($taskProcess.Name -eq 'electron.exe' -and ($taskLine -match ($taskEsc + '(?:\\|"|\s|$)'))) { $taskBrowser = $true }
+        if ($taskProcess.Name -notin @('msedge.exe','electron.exe') -and $taskLine.Contains('server.py') -and ($taskLine -match ($taskEsc + '(?:\\|"|\s|$)'))) { $taskService = $true }
     }
 }
 @{service=$taskService; browser=$taskBrowser; unknown=$taskUnknown} | ConvertTo-Json -Compress
@@ -227,7 +229,7 @@ def _exclusive_data_probe(roots):
     kernel.CloseHandle.argtypes = [ctypes.c_void_p]
     invalid = ctypes.c_void_p(-1).value
     for root in roots:
-        for relative in ('research.sqlite3', 'research.sqlite3-wal', 'research.sqlite3-shm', 'edge-profile/lockfile'):
+        for relative in ('research.sqlite3', 'research.sqlite3-wal', 'research.sqlite3-shm', 'edge-profile/lockfile', 'electron-profile/lockfile'):
             path = root / 'data' / relative
             if not path.exists():
                 continue
@@ -514,6 +516,8 @@ def upgrade(old_install, new_install, apply=False, retarget_shortcuts=False):
                    'old_install': str(old), 'new_install': str(new), 'old_build': old_build, 'new_build': new_build,
                    'old_install_preserved': True, 'database': summary, 'source_files': inventory['files'],
                    'copied_files': copied_inventory['files'], 'edge_profile_included': (copied / 'edge-profile').exists(),
+                   'electron_profile_included': (copied / 'electron-profile').exists(),
+                   'profile_transition_note': ('Upgraded from Edge profile to Electron profile; all saved SQLite data and originals were copied. Unsaved browser-only recovery keys remain in data/edge-profile.' if ((copied / 'edge-profile').exists() and not (copied / 'electron-profile').exists()) else ''),
                    'sqlite_raw_snapshot': str(stage / 'sqlite-originals'), 'shortcuts': {'status': 'pending' if retarget_shortcuts else 'not_requested'},
                    'application_launch_verified': False, 'schema_migration_performed': False}
         _write_json_new(stage / 'UPGRADE_RECEIPT.prepublish.json', receipt)

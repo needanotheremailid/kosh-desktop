@@ -62,8 +62,12 @@ The approved prepared [nomic-embed-text Ollama](https://ollama.com/library/nomic
 
 Ollama, installed Codex/Claude clients, accounts and provider services retain their own terms. Detection is not provider authentication or entitlement to free usage. Approved provider sends may incur usage and transmit selected content outside the computer. No provider account/token belongs in a source release, installer or public log.
 
+## Dedicated desktop shell (Electron)
+
+When packaged with `-ElectronZip`, Kosh bundles the official [Electron 41.3.0](https://github.com/electron/electron/releases/tag/v41.3.0) Windows x64 runtime (`electron-v41.3.0-win32-x64.zip`, 142,597,323 bytes, SHA-256 `08b60e4af9f39809b8e99f14036a5d150871f5e8e25e02c957c2a0f54eccd10d`) pinned in [vendor/electron/receipt.json](vendor/electron/receipt.json). Electron is distributed under the MIT licence, and its upstream Chromium and incorporated third-party notices are retained in the installed package at `tools/electron/LICENSE` and `tools/electron/LICENSES.chromium.html` alongside `legal/electron-receipt.json`. The Electron shell enforces loopback-only navigation (`127.0.0.1`), `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, zero remote network egress, and per-install Chromium profile storage inside `data/electron-profile`.
+
 ## System prerequisites and redistribution checks
 
-Microsoft Edge and .NET Framework are system prerequisites and are not bundled. Their terms remain separate. Public-index metadata/abstracts and imported full papers have their own use conditions; saving a record does not confer rights to a paper.
+.NET Framework is a Windows prerequisite and is not bundled. Microsoft Edge is used only as a fallback when running a source checkout or build without the bundled Electron shell; its terms remain separate. Public-index metadata/abstracts and imported full papers have their own use conditions; saving a record does not confer rights to a paper.
 
 Before distributing a build, reconcile its runtime/component versions, manifest hashes, retained notices and corresponding-source archives. Inspect optional OCR/model receipt scope separately. The package must exclude personal app data, browser profiles, private session capabilities and upgrade/folder recovery. Prepared legal material, a passing test and a local install do not establish signing, another clean computer or every redistribution arrangement.

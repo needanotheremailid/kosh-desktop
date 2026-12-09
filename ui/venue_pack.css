@@ -1,0 +1,9 @@
+.vp-dialog{width:880px;max-width:calc(100vw - 32px)}
+.vp-head-actions{display:flex;align-items:center;gap:8px}
+.vp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.vp-tabs .button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.vp-card{border:1px solid var(--line);border-radius:var(--radius-lg);padding:16px;background:var(--surface);margin-bottom:16px}
+.vp-card input,.vp-card select,.vp-card textarea{width:100%;margin-bottom:10px}
+.vp-critique-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:10px}
+.vp-critique-bar label{flex:1 1 240px;margin:0}
+.vp-profile{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:10px;background:var(--sunk)}

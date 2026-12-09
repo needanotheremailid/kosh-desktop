@@ -192,7 +192,11 @@ html[data-design] #reading-capture{max-width:100%}
 .overview-start .button+.button{margin-left:var(--radius)}
 #notice:not([hidden]){display:flex;align-items:center;gap:10px;max-width:min(460px,calc(100vw - 40px))}
 #notice .notice-text{min-width:0;overflow-wrap:anywhere}
-.notice-action{margin-left:0;white-space:normal}
+.notice-action{margin-left:0;white-space:nowrap;flex:none}
+.reader-sources .note-item span{overflow-wrap:anywhere;word-break:break-word}
+#main-view[data-split="1"] .draft-title{min-width:0;font-size:clamp(18px,2.1vw,24px);overflow:hidden;text-overflow:ellipsis}
+#retrieval-model{min-width:190px}
+.conflict-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .notice-close{flex:none;padding:2px 7px;min-width:28px;min-height:28px;margin-left:auto;border:1px solid transparent;border-radius:var(--radius);color:inherit;font-size:20px;line-height:1}
 .notice-close:hover{border-color:currentColor}
 .receipt-actions,.settings-row,.tools-citation-row,.matrix-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}

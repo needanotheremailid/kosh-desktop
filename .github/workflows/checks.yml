@@ -41,10 +41,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Reading UI checks failed.' }
           node tests/test_writing_review_ui.js
           if ($LASTEXITCODE -ne 0) { throw 'Writing review checks failed.' }
-          foreach ($module in @('auto_backup','reviewer','project_review','updater','maintenance','revisions','installation_health','research_workflows','overview','screening','verify')) {
+          foreach ($module in @('auto_backup','reviewer','project_review','updater','maintenance','revisions','installation_health','research_workflows','overview','screening','verify','dataset_curation','verify_audit','venue_pack')) {
             node --check "ui/$module.js"
             if ($LASTEXITCODE -ne 0) { throw "Syntax check failed: $module" }
           }
+          foreach ($el in @('electron/main.js','electron/preload.js','electron/lib/security.js','electron/lib/server_bridge.js')) {
+            node --check $el
+            if ($LASTEXITCODE -ne 0) { throw "Electron syntax check failed: $el" }
+          }
+          node --test electron/test/security.test.js electron/test/server_bridge.test.js
+          if ($LASTEXITCODE -ne 0) { throw 'Electron shell unit tests failed.' }
+          node tests/test_upgrades_ui.js
+          if ($LASTEXITCODE -ne 0) { throw 'Research upgrade UI checks failed.' }
           node tests/test_reviewer_ui.js
           if ($LASTEXITCODE -ne 0) { throw 'Reviewer UI checks failed.' }
           node tests/test_project_review_ui.js
@@ -96,11 +104,11 @@ jobs:
         run: |
           python -m unittest tests.test_installation_health tests.test_local_dialog tests.test_local_backup_ui tests.test_search_work_budget -v
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic privacy or local backup/dialog checks failed.' }
-      - name: Check local research packets and agent routes
+      - name: Check local research packets, upgrades and agent routes
         shell: pwsh
         run: |
-          python -m unittest tests.test_research_workflows tests.test_research_agent tests.test_server tests.test_mcp -v
-          if ($LASTEXITCODE -ne 0) { throw 'Research packet or scoped agent checks failed.' }
+          python -m unittest tests.test_research_workflows tests.test_research_agent tests.test_server tests.test_mcp tests.test_dataset_curation tests.test_research_upgrades tests.test_upgrades_ui -v
+          if ($LASTEXITCODE -ne 0) { throw 'Research packet, upgrade or scoped agent checks failed.' }
       - name: Check bibliography parsing and folder recovery
         shell: pwsh
         run: |

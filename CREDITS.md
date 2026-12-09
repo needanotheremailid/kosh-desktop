@@ -2,12 +2,13 @@
 
 ## Development assistance
 
-Kosh was built with assistance from **OpenAI Codex** and **Anthropic Claude**:
+Kosh was built with assistance from **OpenAI Codex**, **Anthropic Claude**, and **Google Gemini**:
 
-- **OpenAI Codex** assisted with implementation, integration, testing, packaging, documentation and review.
-- **Anthropic Claude**, including **Claude Opus**, assisted with product design and independent feature, presentation and privacy reviews.
+- **OpenAI Codex** assisted with implementation, integration, testing, packaging, documentation, blind usability testing and review.
+- **Anthropic Claude**, including **Claude Opus** and **Claude Sonnet**, assisted with product design, independent code/security audits, blind usability testing, and feature, presentation and privacy reviews.
+- **Google Gemini** assisted with the Electron desktop shell, structured dataset curation, pre-submission verification upgrades, and blind usability testing.
 
-These credits recognise AI-assisted development. They do not imply endorsement, sponsorship or human authorship by OpenAI or Anthropic. Project decisions and responsibility remain with the maintainer.
+These credits recognise AI-assisted development. They do not imply endorsement, sponsorship or human authorship by OpenAI, Anthropic or Google. Project decisions and responsibility remain with the maintainer.
 
 ## Inspiration and components
 
@@ -15,7 +16,7 @@ Kosh is an original Windows research desk. The original research-workspace inspi
 
 Other approved workflow references were [Jenni](https://jenni.ai/), [Paperpal](https://paperpal.com/), [SciSpace](https://scispace.com/), [Yomu](https://www.yomu.ai/), [Elicit](https://elicit.com/) and [Zotero](https://www.zotero.org/). Design observations included Lekh and public [Mobbin](https://mobbin.com/) screens. These are inspiration credits, not copied code/assets, bundled services or claims of equal product quality. The original Kosh icon is included with the application source.
 
-The document runtime uses Python/SQLite, PyMuPDF/MuPDF, python-docx, lxml and typing_extensions. Microsoft Edge and .NET Framework are separately installed Windows prerequisites. The prepared OCR language material comes from the Tesseract project's [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) English and [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Hindi/Punjabi repositories; their captured Apache-2.0 notices and hashes must accompany any release bundling those data.
+The document runtime uses Python/SQLite, PyMuPDF/MuPDF, python-docx, lxml and typing_extensions. When built with the bundled desktop shell (`-ElectronZip`), Kosh includes **[Electron](https://www.electronjs.org/)** 41.3.0 (MIT licence) with its upstream Chromium third-party notices (`tools/electron/LICENSE` and `tools/electron/LICENSES.chromium.html`) pinned in [vendor/electron/receipt.json](vendor/electron/receipt.json); source checkouts without the bundled shell fall back to separately installed Microsoft Edge. .NET Framework is a separately installed Windows prerequisite. The prepared OCR language material comes from the Tesseract project's [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) English and [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) Hindi/Punjabi repositories; their captured Apache-2.0 notices and hashes must accompany any release bundling those data.
 
 Offline citation formatting uses **[citeproc-js](https://github.com/Juris-M/citeproc-js) by Frank Bennett**, under its offered AGPL v3-or-later option, and the **[Citation Style Language project](https://citationstyles.org/)** styles/locales under CC-BY-SA-3.0. Kosh retains the upstream author/contributor lists inside the style XML and translator lists inside the locale XML. APA 7 and IEEE use pinned upstream styles; the Vancouver option uses the official NLM citation-sequence independent parent. The pinned commit IDs, source URLs and captured hashes are in [vendor/csl/components.json](vendor/csl/components.json), with upstream licence/README material beside the files. Citeproc-js is included dependency code; the earlier research-product inspiration credits do not describe this dependency as original Kosh code.
 

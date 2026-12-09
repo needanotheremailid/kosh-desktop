@@ -59,7 +59,7 @@ internal static class Installer
             MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(247, 245, 240); Font = new Font("Segoe UI", 10);
             var title = new Label { Text = "Your research desk, on this computer.", Location = new Point(24, 22), Size = new Size(530, 40), Font = new Font("Segoe UI", 17, FontStyle.Bold) };
-            var detail = new Label { Text = "Installs Kosh and its Python/document runtime. Microsoft Edge is required.\nNew installations only; existing folders and research data are preserved.", Location = new Point(24, 74), Size = new Size(530, 52) };
+            var detail = new Label { Text = "Installs Kosh, its Python/document runtime, and local desktop shell.\nNew installations only; existing folders and research data are preserved.", Location = new Point(24, 74), Size = new Size(530, 52) };
             var label = new Label { Text = "Install folder", Location = new Point(24, 139), AutoSize = true };
             Folder.SetBounds(24, 167, 434, 28); Folder.Text = Target;
             var browse = new Button { Text = "Browse…", Location = new Point(468, 164), Size = new Size(88, 31) };
@@ -118,7 +118,6 @@ internal static class Installer
         if (!Path.IsPathRooted(requested)) throw new Exception("Choose an absolute install folder.");
         string target = Path.GetFullPath(requested).TrimEnd(Path.DirectorySeparatorChar);
         if (target.Length <= Path.GetPathRoot(target).Length || Directory.Exists(target) || File.Exists(target)) throw new Exception("Install folder already exists or is a drive root. Choose a new folder; existing files were preserved.");
-        if (FindEdge() == null) throw new Exception("Microsoft Edge is required. Install or enable Edge separately, then retry.");
         string parent = Path.GetDirectoryName(target);
         Directory.CreateDirectory(parent);
         string stage = target + ".installing-" + Guid.NewGuid().ToString("N");
@@ -151,13 +150,14 @@ internal static class Installer
                         expected.Add(name, row);
                     }
                     if (expected.Count > 20000 || archive.Entries.Count != expected.Count + 1) throw new Exception("Package entry count does not match its manifest.");
+                    if (!expected.ContainsKey("tools/electron/electron.exe") && FindEdge() == null) throw new Exception("Microsoft Edge is required when the desktop shell is not bundled. Install or enable Edge separately, then retry.");
                     var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); long total = 0; int count = 0;
                     foreach (var entry in archive.Entries)
                     {
                         if (entry.FullName == "package-manifest.json") { if (!seen.Add(entry.FullName)) throw new Exception("Duplicate package manifest."); continue; }
                         string path = SafePath(stage, entry.FullName); Dictionary<string, object> row;
                         if (!seen.Add(entry.FullName) || !expected.TryGetValue(entry.FullName, out row) || entry.Length != Convert.ToInt64(row["size"])) throw new Exception("Package entries do not match their records.");
-                        total += entry.Length; if (total > 1024L * 1024 * 1024) throw new Exception("Package exceeds the install size limit.");
+                        total += entry.Length; if (total > 1536L * 1024 * 1024) throw new Exception("Package exceeds the install size limit.");
                         Directory.CreateDirectory(Path.GetDirectoryName(path));
                         using (var input = entry.Open()) using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                         {

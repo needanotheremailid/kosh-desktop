@@ -109,10 +109,25 @@ def comparison(store, body):
             lines.append('| ' + cell(row['name']) + ' [[reference:' + document['id'] + ']] | ' +
                          ' | '.join(cell(row[key]) for key in ('question', 'design', 'findings', 'limitations')) +
                          ' | ' + ('v' + str(row['evidence_version']) + ' · ' + row['evidence_id'] if row['evidence_id'] else 'No saved evidence row') + ' |')
+    # Also surface active rows from the workspace's Structured Dataset (custom schema) when present
+    from dataset_curation import DatasetCuration
+    ds_state = DatasetCuration(store).load(workspace['id'])
+    ds_cols = ds_state['schema']['columns']
+    selected_ids = {d['id'] for d in documents}
+    doc_names = {d['id']: (d['metadata'].get('title') or d['name']) for d in documents}
+    ds_rows = [r for r in ds_state['rows'] if not r['archived'] and r['document_id'] in selected_ids]
+    if ds_cols and ds_rows:
+        lines.extend(['', '## Structured dataset rows (' + ds_state['schema']['name'] + ')', '',
+                      '| Source | Group | ' + ' | '.join(cell(c['label'] + (f' ({c["unit"]})' if c.get('unit') else '')) for c in ds_cols) + ' |',
+                      '| --- | --- | ' + ' | '.join('---' for _ in ds_cols) + ' |'])
+        for r in ds_rows:
+            lines.append('| ' + cell(doc_names.get(r['document_id'], 'Source')) + ' [[reference:' + r['document_id'] + ']] | ' +
+                         cell(r.get('group_label') or '—') + ' | ' +
+                         ' | '.join(cell(r['values'].get(c['key']) or 'Not recorded') for c in ds_cols) + ' |')
     markdown = '\n'.join(lines)
     if len(markdown) > 180000:
         raise AppError('Comparison is too large for a draft. Choose fewer sources; no rows were silently dropped.', 413)
-    return {'workspace_id': workspace['id'], 'title': 'Source comparison', 'rows': rows, 'markdown': markdown,
+    return {'workspace_id': workspace['id'], 'title': 'Source comparison', 'rows': rows, 'structured_rows': len(ds_rows), 'markdown': markdown,
             'notice': 'A snapshot of saved manual evidence, not independently verified study extraction. Review sources and blank fields before synthesis.'}
 
 
@@ -122,6 +137,12 @@ def overview(store, workspace_id):
     for note in store.db.execute('SELECT id,title,version,body FROM notes WHERE workspace_id=? ORDER BY updated_at DESC,id', (workspace_id,)):
         for source_id in set(SOURCE_LINK.findall(note['body'])):
             linked.setdefault(source_id, []).append({key: note[key] for key in ('id', 'title', 'version')})
+    from dataset_curation import DatasetCuration
+    ds_state = DatasetCuration(store).load(workspace_id)
+    ds_counts = {}
+    for r in ds_state['rows']:
+        if not r['archived']:
+            ds_counts[r['document_id']] = ds_counts.get(r['document_id'], 0) + 1
     sources = []
     for document in store.db.execute('SELECT id,name,metadata,kind,status,archived FROM documents WHERE workspace_id=? ORDER BY created_at,id', (workspace_id,)):
         metadata = json.loads(document['metadata'])
@@ -130,7 +151,8 @@ def overview(store, workspace_id):
                         'status': document['status'], 'archived': bool(document['archived']), 'units': units, 'text_units': text_units,
                         'metadata_only': bool(metadata.get('catalogue_source')) or document['kind'] in {'bib', 'ris'},
                         'linked_notes': linked.get(document['id'], []),
-                        'evidence_rows': store.db.execute('SELECT count(*) FROM matrix WHERE workspace_id=? AND document_id=?', (workspace_id, document['id'])).fetchone()[0]})
+                        'evidence_rows': store.db.execute('SELECT count(*) FROM matrix WHERE workspace_id=? AND document_id=?', (workspace_id, document['id'])).fetchone()[0],
+                        'structured_rows': ds_counts.get(document['id'], 0)})
     return {'workspace_id': workspace['id'], 'title': workspace['title'], 'sources': sources,
             'notice': 'Saved source links and extracted-text availability only. A linked draft or available text does not establish that a source has been read or a claim verified.'}
 

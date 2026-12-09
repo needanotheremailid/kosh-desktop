@@ -88,6 +88,7 @@ window.KoshAutoBackup = (() => {
     if (preview.unverified_citations) details.append(element('p', preview.unverified_citations + ' earlier citation(s) remain unverified. Review their retained originals after restoring.', 'transformation-warning'));
     find('#auto-backup-approval').hidden = false;
   }
+  const chooseLocalPath = kind => (typeof window !== 'undefined' && window.koshDesktop?.chooseDialog ? window.koshDesktop.chooseDialog(kind) : hooks.request('/local-dialog', {kind}));
   async function saveLocal(typedPath = null) {
     await open();
     await perform(async () => {
@@ -96,7 +97,7 @@ window.KoshAutoBackup = (() => {
       if (!await hooks.flushEdits()) throw new Error('Pending ordinary edits could not save. Keep this window open and resolve the error first.');
       renderPending();
       if (hooks.workspace() !== workspace) throw new Error('The workspace changed. Choose the workspace again before backing up.');
-      const selected = typeof typedPath === 'string' ? {cancelled:false,path:typedPath.trim()} : await hooks.request('/local-dialog', {kind:'backup-save'});
+      const selected = typeof typedPath === 'string' ? {cancelled:false,path:typedPath.trim()} : await chooseLocalPath('backup-save');
       if (selected.cancelled) return;
       if (!selected.path) throw new Error('Enter a complete local ZIP output path. The parent folder must already exist.');
       const result = await runJob({operation:'backup',workspace_id:workspace,path:selected.path,include_history:true});
@@ -107,7 +108,7 @@ window.KoshAutoBackup = (() => {
   async function openLocal(typedPath = null) {
     await open();
     await perform(async () => {
-      const selected = typeof typedPath === 'string' ? {cancelled:false,path:typedPath.trim()} : await hooks.request('/local-dialog', {kind:'backup-open'});
+      const selected = typeof typedPath === 'string' ? {cancelled:false,path:typedPath.trim()} : await chooseLocalPath('backup-open');
       if (selected.cancelled) return;
       if (!selected.path) throw new Error('Enter the complete path of one existing local ZIP.');
       renderPreview(await runJob({operation:'preview',path:selected.path}));
@@ -237,7 +238,7 @@ window.KoshAutoBackup = (() => {
       else if (job.operation === 'backup') find('#local-backup-job-status').textContent = 'Saved and validated local ZIP: ' + result.path + ' · ' + result.bytes + ' bytes. Revision history included.';
       else await refreshSets();
     }));
-    find('#auto-backup-choose-folder').addEventListener('click', () => perform(async () => {const selected=await hooks.request('/local-dialog',{kind:'folder'});if(!selected.cancelled)find('#auto-backup-destination').value=selected.path;}));
+    find('#auto-backup-choose-folder').addEventListener('click', () => perform(async () => {const selected=await chooseLocalPath('folder');if(!selected.cancelled)find('#auto-backup-destination').value=selected.path;}));
     find('#auto-backup-save').addEventListener('click', () => perform(async () => {
       const enabled = find('#auto-backup-enabled').checked;
       if (enabled && !await hooks.flushEdits()) throw new Error('Resolve pending edits before enabling backups. Preferences were not changed.');

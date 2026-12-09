@@ -1,7 +1,7 @@
 'use strict';
 
 // Explicit mounts are called by app.js; original sources are never rewritten.
-const readingModel={workspace:null,data:null,load:null,generation:0,epoch:0,queue:Promise.resolve(),listeners:new Set(),filter:{status:'all',favorite:false,tag:'',collection:''},geometry:null,pageGeneration:0,pendingJump:null,drafts:new Map(),placeDrafts:new Map(),annotationEdits:new Map(),showArchived:false,busy:false,progressTimer:null,pageTimer:null,resumeOwner:0,ownerKey:'',popover:null};
+const readingModel={workspace:null,data:null,load:null,generation:0,epoch:0,queue:Promise.resolve(),listeners:new Set(),filter:{status:'all',favorite:false,tag:'',collection:''},geometry:null,pageGeneration:0,pendingJump:null,provenanceHighlight:null,drafts:new Map(),placeDrafts:new Map(),annotationEdits:new Map(),showArchived:false,busy:false,progressTimer:null,pageTimer:null,resumeOwner:0,ownerKey:'',popover:null};
 // ponytail: app.js defines readerVisible(); the fallback keeps this module testable on its own.
 function readingVisibleNow(){return typeof readerVisible==='function'?readerVisible():state.view==='read';}
 // Whoever owns the resume record changes with the view (Read, Write, Write + source); stale queued resume writes are then skipped.
@@ -45,6 +45,15 @@ const KoshReading={
   readingResetWorkspace();const workspace=state.workspace,epoch=readingModel.epoch;
   const operation=async()=>{if(workspace!==state.workspace||epoch!==readingModel.epoch)throw new Error('Workspace changed. Your unsaved fields were retained.');const current=await KoshReading.load();if(workspace!==state.workspace||epoch!==readingModel.epoch)throw new Error('Workspace changed. Your unsaved fields were retained.');if(shouldSend&&!shouldSend())return null;try{const result=await request(route,{...body,workspace_id:workspace,expected_version:current.version});if(workspace===state.workspace&&epoch===readingModel.epoch)readingPublish(result);return result;}catch(error){if(error.status===409&&workspace===state.workspace&&epoch===readingModel.epoch){await KoshReading.load(true);throw new Error('Reading state changed in another window. Latest records loaded; your fields are retained. Review them and save again.');}throw error;}};
   const result=readingModel.queue.then(operation);readingModel.queue=result.catch(()=>{});return result;
+ },
+ async jumpToProvenance(target){
+  if(!target||!target.document_id)return;
+  readingModel.provenanceHighlight={document_id:target.document_id,page:target.page||1,quote:target.quote||'',rects:Array.isArray(target.rects)?target.rects:[],verified:!!target.verified};
+  readingModel.pendingJump={id:'__provenance__',document_id:target.document_id,page:target.page||1,quote:target.quote||''};
+  await openDocument(target.document_id,target.page||1,target.quote||'');
+  readingRenderHighlights();
+  readingApplyPendingJump();
+  if(target.quote&&!target.verified)notify(target.warning||'Verbatim quote was not verified in the imported source; review this page manually.',true,true);
  }
 };
 function readingDraftKey(documentId=state.doc?.id,page=state.page){return String(state.workspace)+':'+documentId+':'+page;}
@@ -90,7 +99,9 @@ function readingMountReader(){
 }
 // Page memory has its own timer. Beside a draft it only remembers the source's last page; the draft owns the resume record.
 function readingRememberPage(){
- clearTimeout(readingModel.pageTimer);const target=readingCurrentPage(),owner=readingModel.resumeOwner;
+ clearTimeout(readingModel.pageTimer);
+ if(state.doc&&state.doc.kind==='pdf'&&(!state.doc.pages||state.doc.pages===0||state.doc.status==='error'))return;
+ const target=readingCurrentPage(),owner=readingModel.resumeOwner;
  readingModel.pageTimer=setTimeout(async()=>{if(!readingVisibleNow()||!readingRequestCurrent(target,readingCurrentPage())||!readingModel.data)return;const ownsResume=state.view==='read',resume=readingModel.data.resume,source=readingSource(target.document);if(source.last_page===target.page&&(!ownsResume||resume.document_id===target.document&&resume.page===target.page&&resume.view==='read'&&resume.note_id===(state.note||null)&&resume.panel===readingVisiblePanel()))return;
   try{if(source.last_page!==target.page)await KoshReading.mutate('/reading/source',{document_id:target.document,last_page:target.page});if(ownsResume&&state.view==='read'&&readingRequestCurrent(target,readingCurrentPage())){const latest=KoshReading.current().resume;await readingWriteResume({document_id:target.document,page:target.page,view:'read',note_id:state.note||null,panel:readingVisiblePanel(),next_action:latest.document_id===target.document?latest.next_action:''},owner);}}
   catch(error){if(state.stopped)return;if(readingRequestCurrent(target,readingCurrentPage())){const host=$('#reading-state-message');if(host)host.innerHTML='This page could not be remembered: '+escapeHTML(error.message)+' <button class="text-button" data-reading-action="remember-page">Retry</button>';}}
@@ -185,12 +196,26 @@ async function readingMountPageImage(documentId,page){
 }
 function readingPlaceRect(element,rect){element.style.left=(rect[0]*100)+'%';element.style.top=(rect[1]*100)+'%';element.style.width=((rect[2]-rect[0])*100)+'%';element.style.height=((rect[3]-rect[1])*100)+'%';}
 function readingRenderHighlights(){
- const host=$('.reading-highlight-layer');if(!host||!state.doc)return;host.replaceChildren();for(const annotation of readingModel.data?.annotations||[]){if(annotation.document_id!==state.doc.id||annotation.page!==state.page||annotation.archived)continue;for(const rect of annotation.rects||[]){const mark=document.createElement('span');mark.className='reading-highlight';mark.dataset.readingHighlight=annotation.id;readingPlaceRect(mark,rect);host.appendChild(mark);}}readingApplyPendingJump();
+ const host=$('.reading-highlight-layer');if(!host||!state.doc)return;host.replaceChildren();for(const annotation of readingModel.data?.annotations||[]){if(annotation.document_id!==state.doc.id||annotation.page!==state.page||annotation.archived)continue;for(const rect of annotation.rects||[]){const mark=document.createElement('span');mark.className='reading-highlight';mark.dataset.readingHighlight=annotation.id;readingPlaceRect(mark,rect);host.appendChild(mark);}}
+ const prov=readingModel.provenanceHighlight;
+ if(prov&&prov.document_id===state.doc.id&&prov.page===state.page&&prov.rects?.length){for(const rect of prov.rects){const mark=document.createElement('span');mark.className='reading-highlight is-provenance';mark.dataset.readingHighlight='__provenance__';readingPlaceRect(mark,rect);host.appendChild(mark);}}
+ else if(prov&&(!readingModel.pendingJump||readingModel.pendingJump.id!=='__provenance__')){readingModel.provenanceHighlight=null;}
+ readingApplyPendingJump();
 }
 function readingApplyPendingJump(){
  const annotation=readingModel.pendingJump;if(!annotation||annotation.document_id!==state.doc?.id||annotation.page!==state.page)return;
  const mark=$$('[data-reading-highlight]').find(element=>element.dataset.readingHighlight===annotation.id);if(mark){mark.scrollIntoView({block:'center',behavior:'auto'});mark.classList.add('reading-highlight-current');readingModel.pendingJump=null;return;}
- const text=$('.reader-text');if(text){const node=text.firstChild,index=node?.textContent.indexOf(annotation.quote);if(node&&index>=0){const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+annotation.quote.length);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);text.scrollIntoView({block:'center'});notify('Saved quote selected in extracted text.');}else notify('Saved page opened. This exact quote could not be selected in the current extracted text.',true,true);readingModel.pendingJump=null;}
+ const text=$('.reader-text');if(text){
+  const node=text.firstChild,raw=node?.textContent||'';
+  let start=node&&annotation.quote?raw.indexOf(annotation.quote):-1,end=start>=0?start+annotation.quote.length:-1;
+  if(node&&start<0&&annotation.quote){
+   const parts=String(annotation.quote).trim().split(/\s+/).filter(Boolean).map(p=>p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+   if(parts.length){const m=new RegExp(parts.join('\\s+'),'i').exec(raw);if(m){start=m.index;end=m.index+m[0].length;}}
+  }
+  if(node&&start>=0&&end>start){const range=document.createRange();range.setStart(node,start);range.setEnd(node,end);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);text.scrollIntoView({block:'center'});notify('Saved quote selected in extracted text.');}
+  else notify('Saved page opened. This exact quote could not be selected in the current extracted text.',true,true);
+  readingModel.pendingJump=null;
+ }
 }
 function readingBeforeNavigate(){return !readingModel.busy;}
 

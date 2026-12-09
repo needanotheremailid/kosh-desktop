@@ -1,0 +1,28 @@
+.va-section{margin-top:2rem;padding-top:1.5rem;border-top:2px solid var(--line)}
+.va-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.va-head h2{margin:0 0 4px}
+.va-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.va-summary{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0 0 12px;padding:12px 14px;background:var(--sunk);border-radius:var(--radius)}
+.va-summary dt{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.va-summary dd{margin:2px 0 0;font-size:18px;font-weight:600}
+.va-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.va-filters .button[aria-pressed=true],.va-filters .button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:600}
+.va-findings{display:grid;gap:8px;margin-bottom:14px}
+.va-finding{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--surface)}
+.va-finding.va-sev-must-fix{border-left:3px solid var(--err)}
+.va-finding.va-sev-should-fix{border-left:3px solid var(--warn)}
+.va-finding-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px}
+.va-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--ink-2)}
+.va-badge.va-sev-must-fix{border-color:var(--err);color:var(--err);background:var(--err-soft)}
+.va-badge.va-sev-should-fix{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.va-badge.va-ok{border-color:var(--ok);color:var(--ok);background:transparent}
+.va-quote{margin:4px 0}
+.va-quote code{font:12px/1.5 var(--font-mono);overflow-wrap:anywhere}
+.va-box{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--surface);margin-bottom:12px}
+.va-box summary{font-weight:600;margin-bottom:6px}
+.va-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.va-table th,.va-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.va-table th{font-size:11px;color:var(--ink-3);text-transform:uppercase}
+.va-form{border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--sunk);margin-top:12px}
+.va-form h4{margin:0 0 10px}
+.va-form input,.va-form select,.va-form textarea{width:100%;margin-bottom:10px}

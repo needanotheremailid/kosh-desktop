@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "component": "electron-win32-x64",
+  "version": "41.3.0",
+  "archive": "electron-v41.3.0-win32-x64.zip",
+  "bytes": 142597323,
+  "sha256": "08b60e4af9f39809b8e99f14036a5d150871f5e8e25e02c957c2a0f54eccd10d",
+  "license": "MIT (Electron) + Chromium third-party notices (LICENSES.chromium.html)",
+  "upstream_release": "https://github.com/electron/electron/releases/tag/v41.3.0"
+}

@@ -42,17 +42,28 @@ window.KoshResearch = (() => {
     const screening=window.KoshScreening;
     return (overview?.sources||[]).filter(source=>!source.archived&&screening?.recordSummary(workspace,source.id)?.decision==='include').map(source=>source.id);
   }
-  function updateScreeningBadges() {
-    for(const badge of host.querySelectorAll('[data-research-badge]'))badge.innerHTML=window.KoshScreening?.badge(workspace,badge.dataset.researchBadge)||'';
-    const button=host.querySelector('[data-research-select="included"]');
-    if(button)button.disabled=busy||!includedSourceIds().length;
-  }
   function selectSources(mode) {
     const boxes=[...host.querySelectorAll('[data-research-source]')];
     const ids=mode==='included'?includedSourceIds():mode==='first'?boxes.map(box=>box.value):[];
     const chosen=new Set(ids.slice(0,10));
     for(const box of boxes)box.checked=chosen.has(box.value);
     updateSourcePicker();
+  }
+  function updateScreeningBadges() {
+    for(const badge of host.querySelectorAll('[data-research-badge]'))badge.innerHTML=window.KoshScreening?.badge(workspace,badge.dataset.researchBadge)||'';
+    const button=host.querySelector('[data-research-select="included"]');
+    const inc=includedSourceIds();
+    if(button)button.disabled=busy||!inc.length;
+    // If nothing is selected yet on initial open and there are Included text-bearing sources, pre-select them cleanly.
+    const boxes=[...host.querySelectorAll('[data-research-source]')];
+    if(boxes.length && !boxes.some(b=>b.checked) && inc.length){
+      const textBearing=new Set((overview?.sources||[]).filter(s=>!s.archived && s.text_units>0 && s.status!=='error').map(s=>s.id));
+      const goodInc=inc.filter(id=>textBearing.has(id)).slice(0,10);
+      if(goodInc.length){
+        for(const box of boxes)box.checked=goodInc.includes(box.value);
+        updateSourcePicker();
+      }
+    }
   }
   function updateSourcePicker() {
     const query=(host.querySelector('#research-source-filter')?.value||'').trim().toLocaleLowerCase();
@@ -73,10 +84,12 @@ window.KoshResearch = (() => {
     const question = host.querySelector('#research-question')?.value;
     const filter = host.querySelector('#research-source-filter')?.value;
     const active = overview.sources.filter(source => !source.archived);
+    const screening = window.KoshScreening;
+    const preselectDoc = state.doc?.id && active.some(s => s.id === state.doc.id && s.text_units > 0 && s.status !== 'error' && screening?.recordSummary(workspace, s.id)?.decision !== 'exclude') ? state.doc.id : null;
     host.innerHTML = '<p class="muted small">' + html(overview.notice) + '</p><section class="research-section" aria-labelledby="research-sources-title"><h2 id="research-sources-title">Choose sources</h2><p>Choose one to ten sources for a reading packet, comparison or question.</p>' +
       (active.length ? '<div class="research-source-controls"><div class="research-actions research-quick-select"><button type="button" class="button" data-research-select="included">Select included</button><button type="button" class="button" data-research-select="first">Select first 10</button><button type="button" class="button" data-research-select="clear">Clear selection</button></div>' + (active.length>12?'<label for="research-source-filter">Filter by title<input type="search" id="research-source-filter" placeholder="Filter sources by title" aria-controls="research-source-list"></label>':'') + '<p class="small muted" id="research-selection-count" role="status" aria-live="polite"></p></div><div class="research-source-list" id="research-source-list">' + active.map(source => '<section class="research-source" data-research-source-row><label><input type="checkbox" data-research-source value="' + source.id + '" ' +
-        (state.doc?.id === source.id ? 'checked' : '') + '> <strong>' + html(source.name) + '</strong></label><span data-research-badge="'+html(source.id)+'"></span><p class="research-source-meta muted small">' +
-        (source.metadata_only ? 'Catalogue metadata only' : source.text_units + ' text-bearing page(s) / section(s) of ' + source.units) + ' · ' + source.evidence_rows + ' saved evidence row(s)' +
+        (preselectDoc === source.id ? 'checked' : '') + '> <strong>' + html(source.name) + '</strong></label><span data-research-badge="'+html(source.id)+'"></span><p class="research-source-meta muted small">' +
+        (source.metadata_only ? 'Catalogue metadata only' : source.text_units + ' text-bearing page(s) / section(s) of ' + source.units) + ' · ' + (source.evidence_rows + (source.structured_rows || 0)) + ' saved evidence row(s)' + (source.structured_rows ? ' (' + source.structured_rows + ' structured dataset)' : '') +
         (source.linked_notes.length ? ' · Used in ' + source.linked_notes.map(note => '<button type="button" class="text-button" role="link" data-research-note="' + note.id + '">' + html(note.title || 'Untitled draft') + ' · v' + note.version + '</button>').join(', ') : '') + '</p>' +
         '<button type="button" class="text-button research-source-open" data-research-open="' + source.id + '">Open source</button></section>').join('') + '</div><p class="small muted" id="research-filter-empty" hidden>No sources match this title.</p>' : '<p>Add sources in Find first.</p><button class="button" data-view="discover">Open Find to import sources</button>') +
       '</section><section class="research-section" aria-labelledby="research-packet-title"><h2 id="research-packet-title">Reading packet</h2><label for="research-budget">Extracted-text budget</label><select id="research-budget"><option value="12000">12,000 characters</option><option value="24000" selected>24,000 characters</option><option value="64000">64,000 characters</option><option value="100000">100,000 characters</option></select>' +

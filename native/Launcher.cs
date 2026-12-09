@@ -81,6 +81,32 @@ internal static class Launcher
         string data = Path.Combine(Root, "data");
         string ready = Path.Combine(data, "server.json");
         Directory.CreateDirectory(data);
+        string electronExe = Path.Combine(Root, "tools", "electron", "electron.exe");
+        string electronMain = Path.Combine(Root, "electron", "main.js");
+        if (File.Exists(electronExe) && File.Exists(electronMain))
+        {
+            var shellInfo = new ProcessStartInfo(electronExe, "\"" + electronMain + "\" --data-dir \"" + data + "\"");
+            shellInfo.WorkingDirectory = Root;
+            shellInfo.UseShellExecute = false;
+            shellInfo.CreateNoWindow = true;
+            if (shellInfo.EnvironmentVariables.ContainsKey("ELECTRON_RUN_AS_NODE"))
+            {
+                shellInfo.EnvironmentVariables.Remove("ELECTRON_RUN_AS_NODE");
+            }
+            var electronProc = Process.Start(shellInfo);
+            if (electronProc != null)
+            {
+                // Detect immediate startup crash; a second-instance handoff exits 0 quickly and is normal.
+                if (!electronProc.WaitForExit(600) || electronProc.ExitCode == 0)
+                {
+                    return;
+                }
+            }
+            if (FindEdge() == null)
+            {
+                throw new Exception("Kosh's bundled desktop shell exited immediately (code " + (electronProc != null ? electronProc.ExitCode.ToString() : "unknown") + ") and Microsoft Edge fallback is unavailable.");
+            }
+        }
         using (var guard = new Mutex(false, "Local\\PGResearchDesktopLauncher"))
         {
             bool acquired = false;

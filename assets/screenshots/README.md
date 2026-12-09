@@ -2,11 +2,13 @@
 
 ## Current README screenshots
 
-The nine `*-100rc7.png` captures show the installed **1.0.0-rc.7** runtime, build `b384b8abb61af9677de1243a1f19eb81b7ceb579c84a252b9461d665f6b44b90`, captured on 30 November 2026. Views: Overview, Screen, Read, a draft with its source beside it, Verify, export options, and All sources in Broadsheet, Stacks and Commonplace.
+The eleven `*-100rc8.png` captures show the **1.0.0-rc.8** runtime, build `2768747791fe0b14ce4b22918757103ccf648b788da4792d77d4b3232a42428d`, captured on 9 December 2026. Views: Overview, Screen, Extract (custom-schema structured dataset with verified single-page quotes and grouped carried badges), Read (after clicking a verified quote badge to highlight the passage on the original PDF page), Write in split view beside the source, Verify (with the read-only 6-category pre-submission writing audit), the Venue & Reviewer Pack modal, Export options, and All sources in Broadsheet, Stacks and Commonplace.
 
-These are unretouched 1280 × 900 browser captures from the shipped local service of a fresh quiet installation, using a separate fresh data directory containing five invented nonclinical PDFs, example screening decisions and criteria, two example evidence rows, one example draft with three citations and one recorded claim link. No personal library was read or photographed. The website uses the Overview and writing captures from this set. The standalone packaged Edge window was not used for these captures.
+These are unretouched 1280 × 900 browser captures from the local service running against a disposable isolated data directory containing four invented nonclinical urban stormwater PDFs, example screening criteria and decisions, three structured dataset rows with verified quotes and grouped forward-fill, one example draft with three citations and one recorded claim link, and example local venue and reviewer profiles. No personal library was read or photographed. The website uses Overview, Extract, Writing and Verify captures from this set.
 
 ## Earlier README screenshots
+
+The nine `*-100rc7.png` captures show the installed **1.0.0-rc.7** runtime, build `b384b8abb61af9677de1243a1f19eb81b7ceb579c84a252b9461d665f6b44b90`, captured on 30 November 2026. They are retained and no longer shown in the README.
 
 The nine `*-100rc6.png` captures show the installed **1.0.0-rc.6** runtime, build `e1268be17967e1055304a45c9653a79a0645c4c44cffc00760e1de541699558c`, captured on 13 November 2026. They are retained and no longer shown in the README.
 

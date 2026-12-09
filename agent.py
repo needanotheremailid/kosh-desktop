@@ -207,6 +207,43 @@ def build_parser():
     item.add_argument('--stage', required=True, choices=('title_abstract', 'full_text'))
     item.add_argument('--decision', required=True, choices=('include', 'maybe', 'exclude'))
     item.add_argument('--reason', default='')
+    item = commands.add_parser('dataset-state', help='Read workspace structured dataset schema, rows and quote verification status')
+    item.add_argument('--workspace', required=True)
+    item = commands.add_parser('dataset-schema-save', help='Save custom extraction schema from an explicit local JSON file at the expected version')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--file', required=True, type=Path)
+    item = commands.add_parser('dataset-row-save', help='Create, update or archive a curated dataset row from an explicit local JSON file at the expected version')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--file', required=True, type=Path)
+    item = commands.add_parser('dataset-verify', help='Deterministically verify verbatim dataset quotes against imported sources')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--row', help='Optional row ID to verify')
+    item = commands.add_parser('dataset-export', help='Export curated dataset to a formula-guarded CSV or XLSX file')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--format', required=True, choices=('csv', 'xlsx'))
+    output_options(item)
+    item = commands.add_parser('writing-audit', help='Run read-only 6-category writing, clean-language, and citation-to-claim audit on a saved draft version')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--note', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item = commands.add_parser('methods-audit-state', help='Read 4-phase clean-room methods and statistics audit tracker for a workspace')
+    item.add_argument('--workspace', required=True)
+    item = commands.add_parser('methods-audit-save', help='Save a 4-phase methods audit entry (gap, edge-check or code-diff) from a local JSON file')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--kind', required=True, choices=('gap', 'edge-check', 'code-diff'))
+    item.add_argument('--file', required=True, type=Path)
+    item = commands.add_parser('venue-pack-state', help='Read primary/fallback target venues, policies and reviewer profiles')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--note', help='Optional draft ID for must-cite profile coverage')
+    item = commands.add_parser('venue-pack-save', help='Save target/fallback venues or a reviewer profile tag from a local JSON file')
+    item.add_argument('--workspace', required=True)
+    item.add_argument('--version', required=True, type=int)
+    item.add_argument('--kind', required=True, choices=('venues', 'profile'))
+    item.add_argument('--file', required=True, type=Path)
     commands.add_parser('backup-status', help='Read automatic backup status; no files or preferences changed')
     commands.add_parser('update-status', help='Read local update status; no network request')
     item = commands.add_parser('reviewer-save', help='Save explicitly reviewed response fields without changing manuscript text')
@@ -417,6 +454,52 @@ def execute(args, client):
         return client.request('/api/screening/decision', {
             'workspace_id': args.workspace, 'expected_version': args.version, 'document_id': args.document,
             'stage': args.stage, 'decision': args.decision, 'reason': args.reason})
+    if command == 'dataset-state':
+        return client.request('/api/dataset?' + urlencode({'workspace_id': args.workspace}))
+    if command in ('dataset-schema-save', 'dataset-row-save'):
+        try:
+            change = json.loads(selected_bytes(args.file, 1024 * 1024).decode('utf-8-sig'))
+        except (ValueError, UnicodeError):
+            raise AgentError('Dataset input must be a UTF-8 JSON object.') from None
+        if not isinstance(change, dict) or {'workspace_id', 'expected_version'} & change.keys():
+            raise AgentError('Explicit CLI flags supply workspace_id and expected_version; omit them from the JSON file.')
+        route = '/api/dataset/schema' if command == 'dataset-schema-save' else '/api/dataset/row'
+        return client.request(route, {**change, 'workspace_id': args.workspace, 'expected_version': args.version})
+    if command == 'dataset-verify':
+        body = {'workspace_id': args.workspace, 'expected_version': args.version}
+        if args.row:
+            body['row_id'] = args.row
+        return client.request('/api/dataset/verify', body)
+    if command == 'dataset-export':
+        content, mime = client.request('/api/dataset/export?' + urlencode({'workspace_id': args.workspace, 'format': args.format}), binary=True)
+        return {**save_output(args.output, content, args.overwrite), 'content_type': mime}
+    if command == 'writing-audit':
+        if args.version < 1:
+            raise AgentError('Writing audits require a positive expected saved --version.', 409)
+        return client.request('/api/writing-audit', {'workspace_id': args.workspace, 'note_id': args.note, 'version': args.version})
+    if command == 'methods-audit-state':
+        return client.request('/api/methods-audit?' + urlencode({'workspace_id': args.workspace}))
+    if command == 'methods-audit-save':
+        try:
+            change = json.loads(selected_bytes(args.file, 256 * 1024).decode('utf-8-sig'))
+        except (ValueError, UnicodeError):
+            raise AgentError('Methods audit input must be a UTF-8 JSON object.') from None
+        if not isinstance(change, dict) or {'workspace_id', 'expected_version'} & change.keys():
+            raise AgentError('Explicit CLI flags supply workspace_id and expected_version; omit them from the JSON file.')
+        return client.request('/api/methods-audit/' + args.kind, {**change, 'workspace_id': args.workspace, 'expected_version': args.version})
+    if command == 'venue-pack-state':
+        query = {'workspace_id': args.workspace}
+        if args.note:
+            query['note_id'] = args.note
+        return client.request('/api/venue-pack?' + urlencode(query))
+    if command == 'venue-pack-save':
+        try:
+            change = json.loads(selected_bytes(args.file, 256 * 1024).decode('utf-8-sig'))
+        except (ValueError, UnicodeError):
+            raise AgentError('Venue pack input must be a UTF-8 JSON object.') from None
+        if not isinstance(change, dict) or {'workspace_id', 'expected_version'} & change.keys():
+            raise AgentError('Explicit CLI flags supply workspace_id and expected_version; omit them from the JSON file.')
+        return client.request('/api/venue-pack/' + args.kind, {**change, 'workspace_id': args.workspace, 'expected_version': args.version})
     if command in ('backup-status', 'update-status'):
         return client.request('/api/auto-backup' if command == 'backup-status' else '/api/updates/status')
     if command in ('research-packet', 'research-comparison'):

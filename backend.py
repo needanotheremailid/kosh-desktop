@@ -778,6 +778,18 @@ class Store:
             from screening import Screening
             if Screening.supports(method, route):
                 return Screening(self).dispatch(method, route, body if method == 'POST' else query)
+            from dataset_curation import DatasetCuration
+            if DatasetCuration.supports(method, route):
+                return DatasetCuration(self).dispatch(method, route, body if method == 'POST' else query)
+            from methods_audit import MethodsAudit
+            if MethodsAudit.supports(method, route):
+                return MethodsAudit(self).dispatch(method, route, body if method == 'POST' else query)
+            from venue_pack import VenuePack
+            if VenuePack.supports(method, route):
+                return VenuePack(self).dispatch(method, route, body if method == 'POST' else query)
+            if method == 'POST' and route == '/api/writing-audit':
+                from writing_audit import audit_note
+                return audit_note(self, body.get('workspace_id'), body.get('note_id'), body.get('version'))
             from completion import Completion
             if Completion.supports(method, route):
                 try:
@@ -1442,6 +1454,9 @@ class Store:
                     raise AppError("This PDF page could not be rendered. Original retained.") from None
             if path == "/api/export":
                 return self._export(query)
+            if path == "/api/dataset/export":
+                from dataset_curation import DatasetCuration
+                return DatasetCuration(self).export_data(query.get("workspace_id"), query.get("format", "csv"))
             if path == "/api/backup":
                 history = query.get("history", "1")
                 if history not in {"0", "1"}:
@@ -1466,6 +1481,12 @@ class Store:
             reviewer_state = Reviewer(self).load(workspace['id'])
             from screening import Screening
             screening_state = Screening(self).load(workspace['id'])
+            from dataset_curation import DatasetCuration
+            dataset_state = DatasetCuration(self).load(workspace['id'])
+            from methods_audit import MethodsAudit
+            methods_audit_state = MethodsAudit(self).load(workspace['id'])
+            from venue_pack import VenuePack
+            venue_pack_state = VenuePack(self).load(workspace['id'])
             self.db.commit()
         except Exception:
             self.db.rollback()
@@ -1474,6 +1495,12 @@ class Store:
         snapshot['reading'] = reading_state
         snapshot['reviewer'] = reviewer_state
         snapshot['screening'] = screening_state
+        if dataset_state['version'] > 0:
+            snapshot['dataset'] = dataset_state
+        if methods_audit_state['version'] > 0:
+            snapshot['methods_audit'] = methods_audit_state
+        if venue_pack_state['version'] > 0:
+            snapshot['venue_pack'] = venue_pack_state
         if not include_history:
             snapshot["snapshot_note"] = "Current-state snapshot: earlier edit revisions are excluded from this archive and retained in the original local workspace. Originals, current notes, evidence rows and chats are included."
         return snapshot
@@ -1563,7 +1590,7 @@ class Store:
             if "manifest.json" not in names:
                 raise AppError("Backup manifest is missing.")
             manifest = json.loads(archive.read("manifest.json"))
-            if not isinstance(manifest, dict) or set(manifest) - {"version", "app", "created_at", "workspace", "documents", "notes", "matrix", "chats", "revisions", "history_included", "snapshot_note", "reading", "reviewer", "screening"} or manifest.get("version") != 1 or manifest.get("app") != "pg-research-desktop":
+            if not isinstance(manifest, dict) or set(manifest) - {"version", "app", "created_at", "workspace", "documents", "notes", "matrix", "chats", "revisions", "history_included", "snapshot_note", "reading", "reviewer", "screening", "dataset", "methods_audit", "venue_pack"} or manifest.get("version") != 1 or manifest.get("app") != "pg-research-desktop":
                 raise AppError("This is not a supported Research Desktop backup.")
             if type(manifest.get("history_included", True)) is not bool:
                 raise AppError("Backup history state is invalid.")
@@ -1747,6 +1774,18 @@ class Store:
             if 'screening' in manifest and manifest['screening'] is None:
                 raise AppError('Backup screening state must be an object.')
             screening_state = validate_screening(manifest.get('screening'), old_workspace_id, documents)
+            from dataset_curation import validate_backup as validate_dataset
+            if 'dataset' in manifest and manifest['dataset'] is None:
+                raise AppError('Backup dataset state must be an object.')
+            dataset_state = validate_dataset(manifest.get('dataset'), old_workspace_id, documents)
+            from methods_audit import validate_backup as validate_methods_audit
+            if 'methods_audit' in manifest and manifest['methods_audit'] is None:
+                raise AppError('Backup methods audit state must be an object.')
+            methods_audit_state = validate_methods_audit(manifest.get('methods_audit'), old_workspace_id, collections['notes'])
+            from venue_pack import validate_backup as validate_venue_pack
+            if 'venue_pack' in manifest and manifest['venue_pack'] is None:
+                raise AppError('Backup venue pack state must be an object.')
+            venue_pack_state = validate_venue_pack(manifest.get('venue_pack'), old_workspace_id, documents)
             for revision in collections["revisions"]:
                 checkpoint(control, 'validating_history')
                 entity = revision.get("entity_type")
@@ -1778,6 +1817,8 @@ class Store:
                     'reading_present':'reading' in manifest, 'reviewer_comments_present':'reviewer' in manifest,
                     'annotations':len(reading_state['annotations']), 'reviewer_comments':len(reviewer_state['comments']),
                     'screening_present':'screening' in manifest, 'screening_records':len(screening_state['records']),
+                    'dataset_present':'dataset' in manifest, 'dataset_rows':len(dataset_state['rows']),
+                    'methods_audit_present':'methods_audit' in manifest, 'venue_pack_present':'venue_pack' in manifest,
                     'unverified_citations':sum(chat.get('audit', {}).get('restored_unverified_count', 0) for chat in collections['chats']),
                     'notice':'Validated preview only. Restoring creates a separate workspace; existing workspaces stay unchanged.'}
         mapping = {id_: new_id() for id_ in doc_ids | record_ids["note"] | record_ids["matrix"] | record_ids["chat"]}
@@ -1836,6 +1877,15 @@ class Store:
             Reviewer(self).save(remap_reviewer(reviewer_state, workspace_id, mapping, remap_refs, collections['notes']))
             from screening import Screening, remap_backup as remap_screening
             Screening(self).save(remap_screening(screening_state, workspace_id, mapping))
+            if dataset_state['version'] > 0:
+                from dataset_curation import DatasetCuration, remap_backup as remap_dataset
+                DatasetCuration(self).save(remap_dataset(dataset_state, workspace_id, mapping))
+            if methods_audit_state['version'] > 0:
+                from methods_audit import MethodsAudit, remap_backup as remap_methods_audit
+                MethodsAudit(self).save(remap_methods_audit(methods_audit_state, workspace_id, mapping))
+            if venue_pack_state['version'] > 0:
+                from venue_pack import VenuePack, remap_backup as remap_venue_pack
+                VenuePack(self).save(remap_venue_pack(venue_pack_state, workspace_id, mapping))
         return {"workspace_id": workspace_id, "title": restored_title, "documents": len(documents), "notes": len(collections["notes"]),
                 'unverified_citations': sum(chat.get('audit', {}).get('restored_unverified_count', 0) for chat in collections['chats'])}
 
