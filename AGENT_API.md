@@ -4,7 +4,7 @@ Workspace backups from 1.0.0-rc.6 or later carry a `screening` object (backwards
 
 Use the fixed CLI or MCP stdio adapter to control the running local app. Start Kosh first. The bundled edition needs no system Python: use `.\runtime\python.exe -E -s agent.py ...` from its installation. The examples below use `python.exe` for a source edition; substitute the bundled interpreter as appropriate.
 
-The **Kosh 1.0.0-rc.8** interface has **80 tools** (`1.0.0-rc.7` had 70; `rc.6` had 66). Ten new explicit, version-guarded tools add structured dataset curation & single-page verbatim quote verification (`dataset-state`, `dataset-schema-save`, `dataset-row-save`, `dataset-verify`, `dataset-export`), read-only 6-category writing & clean-public-language auditing (`writing-audit`), 4-phase clean-room methods/stats auditing (`methods-audit-state`, `methods-audit-save`), and local-only venue & reviewer pack management (`venue-pack-state`, `venue-pack-save`). This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
+The **Kosh 1.0.0-rc.9** interface has **80 tools**, unchanged from `1.0.0-rc.8` (`1.0.0-rc.7` had 70; `rc.6` had 66). Ten new explicit, version-guarded tools add structured dataset curation & single-page verbatim quote verification (`dataset-state`, `dataset-schema-save`, `dataset-row-save`, `dataset-verify`, `dataset-export`), read-only 6-category writing & clean-public-language auditing (`writing-audit`), 4-phase clean-room methods/stats auditing (`methods-audit-state`, `methods-audit-save`), and local-only venue & reviewer pack management (`venue-pack-state`, `venue-pack-save`). This source documentation is not proof of an installer, publication or final 1.0 acceptance. An existing installation keeps its previous behavior until upgraded to a separately built and verified package.
 
 ## New structured dataset, verification audit and venue pack tools — 1.0.0-rc.8
 
@@ -288,7 +288,7 @@ Backup defaults to current originals/notes/metadata/chats/evidence and reading o
 
 ## MCP stdio configuration
 
-`mcp_server.py` exposes **80 tools in 1.0.0-rc.8** (`1.0.0-rc.7` had 70; `rc.6` had 66; `rc.5` had 63), including structured dataset curation, read-only 6-category writing audits, 4-phase methods/stats auditing, and local venue/reviewer pack tools described above. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
+`mcp_server.py` exposes **80 tools in 1.0.0-rc.9**, unchanged from rc.8 (`1.0.0-rc.7` had 70; `rc.6` had 66; `rc.5` had 63), including structured dataset curation, read-only 6-category writing audits, 4-phase methods/stats auditing, and local venue/reviewer pack tools described above. It uses standard-library JSON-RPC stdio and the same authenticated CLI operations, with supported protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`. It does not register itself or edit Codex/Claude settings. Configure a chosen client explicitly; a typical configuration shape is:
 
 ```json
 {"mcpServers":{"kosh":{"command":"C:\\chosen\\Kosh\\runtime\\python.exe","args":["-E","-s","C:\\chosen\\Kosh\\mcp_server.py"]}}}

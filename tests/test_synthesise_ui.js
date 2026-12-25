@@ -296,7 +296,7 @@ function fixture() {
   const overview = fs.readFileSync(path.join(__dirname, '../ui/overview.js'), 'utf8');
   assert.doesNotMatch(app, /synthesisDialogIntent|KoshResearch\.open\(/, 'The temporary dialog bridge is gone');
   assert.match(app, /label:'Research workflows'[^\n]+view:'synthesise'/, 'Ctrl K retains the old command name and opens the page');
-  assert.match(overview, /row\('synthesise', 'Synthesise'/, 'Overview uses the registered page id');
+  assert.match(overview, /row\('synthesise', 5, 'Synthesise'/, 'Overview uses the registered page id');
   const route = app.match(/if\(name==='research-workflows'\)\{([^\n]+?)return;\}/);
   assert.ok(route, 'Legacy workflow actions have an explicit page route');
   const routed = []; const routing = {setView:async id => routed.push(id)}; vm.createContext(routing);

@@ -41,7 +41,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Reading UI checks failed.' }
           node tests/test_writing_review_ui.js
           if ($LASTEXITCODE -ne 0) { throw 'Writing review checks failed.' }
-          foreach ($module in @('auto_backup','reviewer','project_review','updater','maintenance','revisions','installation_health','research_workflows','overview','screening','verify','dataset_curation','verify_audit','venue_pack')) {
+          foreach ($module in @('auto_backup','editor','reviewer','project_review','updater','maintenance','revisions','installation_health','research_workflows','overview','screening','verify','dataset_curation','verify_audit','venue_pack')) {
             node --check "ui/$module.js"
             if ($LASTEXITCODE -ne 0) { throw "Syntax check failed: $module" }
           }
@@ -53,6 +53,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Electron shell unit tests failed.' }
           node tests/test_upgrades_ui.js
           if ($LASTEXITCODE -ne 0) { throw 'Research upgrade UI checks failed.' }
+          node tests/test_editor_ui.js
+          if ($LASTEXITCODE -ne 0) { throw 'Draft editor checks failed.' }
           node tests/test_reviewer_ui.js
           if ($LASTEXITCODE -ne 0) { throw 'Reviewer UI checks failed.' }
           node tests/test_project_review_ui.js

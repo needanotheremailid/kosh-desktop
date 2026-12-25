@@ -87,7 +87,7 @@ for(const name of ['overview','screening','verify']){
  findContext.renderDiscovery();
  const entries=main.innerHTML.match(/<section class="find-entry-points"[^>]*>([\s\S]*?)<\/section>/);
  assert.ok(entries,'Find renders source-entry controls');
- assert.deepEqual([...entries[1].matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]),['lookup-publication','paste-references','import','bibliography']);
+ assert.deepEqual([...entries[1].matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]),['import','lookup-publication','paste-references','bibliography']);
  assert.match(main.innerHTML,/id="discovery-form"/);assert.match(main.innerHTML,/id="discovery-query"/);
  for(const provider of ['pubmed','crossref','europepmc','openalex'])assert.ok(main.innerHTML.includes('value="'+provider+'"'),'Find retains '+provider);
 }
@@ -133,7 +133,7 @@ for(const name of ['overview','screening','verify']){
  readerContext.renderReader();
  assert.match(main.innerHTML,/class="read-source-list"/);assert.match(main.innerHTML,/aria-label="Workspace sources"/);
  assert.match(main.innerHTML,/data-document="pdf-one"/);assert.match(main.innerHTML,/data-document="text-one"/);
- assert.match(main.innerHTML,/pdf · Reading/);assert.match(main.innerHTML,/txt · Unread/);
+ assert.match(main.innerHTML,/PDF · Reading/);assert.match(main.innerHTML,/TXT · Unread/);
  assert.match(main.innerHTML,/Continue reading · page 7/);assert.match(main.innerHTML,/Continue reading · section 3/);
  assert.ok(main.innerHTML.includes('&lt;img src=x onerror=&quot;attack()&quot;&gt; &amp; &lt;script&gt;bad()&lt;/script&gt;'),'Hostile source title is escaped as text');
  assert.doesNotMatch(main.innerHTML,/<img|<script|data-document="archived"|data-document="foreign"/);
@@ -181,7 +181,7 @@ for(const name of ['overview','screening','verify']){
   KoshReading:{current:()=>reading},
  };
  vm.createContext(overviewContext);
- vm.runInContext(fn(app,'draftCitationEntries')+'\n'+read('overview.js'),overviewContext);
+ vm.runInContext(fn(app,'draftCitationEntries')+'\n'+fn(app,'sourceLabel')+'\n'+read('overview.js'),overviewContext);
  const counts=overviewContext.window.KoshOverview.counts;
  const plain=value=>JSON.parse(JSON.stringify(value));
  const before=JSON.stringify({data,reading});

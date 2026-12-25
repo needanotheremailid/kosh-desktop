@@ -305,7 +305,7 @@ window.KoshDataset = (() => {
       body = renderSchemaEditor(st);
     } else if (!schema.columns.length) {
       const presets = st.data.presets || {};
-      body = `<div class="ds-empty"><h3>Set up a custom extraction schema</h3><p>Capture typed fields, units, controlled values, and verbatim PDF quotes beyond the 4 fixed evidence columns.</p><div class="ds-preset-row">${Object.entries(presets).map(([k, p]) => `<button type="button" class="button primary" data-ds-preset="${esc(k)}">Start with ${esc(p.label)}</button>`).join('')}<button type="button" class="button" data-ds-action="edit-schema">Build custom schema</button></div></div>`;
+      body = `<div class="ds-empty"><h3>Choose your own columns</h3><p>Record numbers with units, fixed choices, dates and exact PDF quotes that Kosh checks against the page. Start from a ready-made set and edit it, or build your own.</p><div class="ds-preset-row">${Object.entries(presets).map(([k, p]) => `<button type="button" class="button primary" data-ds-preset="${esc(k)}">Start with ${esc(p.label)}</button>`).join('')}<button type="button" class="button" data-ds-action="edit-schema">Build my own</button></div></div>`;
     } else {
       const tableHtml = visible.length ? `<div class="ds-table-wrap"><table class="ds-table">
         <thead><tr>
@@ -322,7 +322,7 @@ window.KoshDataset = (() => {
       body = tableHtml + (docs.length ? renderRowForm(st, docs) : '<p class="muted small">Import a source first to add rows.</p>');
     }
 
-    hostEl.innerHTML = summaryBar + toolbar + statusLine + ffPreview + body;
+    hostEl.innerHTML = (schema.columns.length || rows.length ? summaryBar + toolbar : '') + statusLine + ffPreview + body;
   }
 
   async function handleConflictOrError(id, st, err) {
@@ -628,7 +628,7 @@ window.KoshDataset = (() => {
       heading.insertAdjacentElement('afterend', tabs);
     }
     const active = currentMode(state.workspace);
-    tabs.innerHTML = `<button type="button" role="tab" class="button" data-ds-mode="matrix" aria-selected="${active === 'matrix'}">Classic 4-column matrix</button><button type="button" role="tab" class="button" data-ds-mode="structured" aria-selected="${active === 'structured'}">Structured dataset (custom schema)</button>`;
+    tabs.innerHTML = `<button type="button" role="tab" class="button" data-ds-mode="matrix" aria-selected="${active === 'matrix'}">Simple table</button><button type="button" role="tab" class="button" data-ds-mode="structured" aria-selected="${active === 'structured'}">Custom columns</button>`;
     tabs.onclick = event => {
       const btn = event.target.closest('[data-ds-mode]');
       if (!btn) return;

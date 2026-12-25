@@ -1,22 +1,29 @@
-/* Plain research-path rows inherit the shell's type, spacing and colour tokens. */
+/* Overview: back into the work, what is waiting, then the whole path on one screen. */
 #main-view[data-view=overview]{padding:var(--pad);overflow:auto}
-.overview-next{display:flex;align-items:center;justify-content:space-between;gap:var(--pad);padding-bottom:var(--radius-lg);border-bottom:1px solid var(--line-strong)}
-.overview-next h2,.overview-start h2,.overview-step h2{font:inherit;font-weight:600;margin:0 0 var(--radius)}
-.overview-next p,.overview-start p,.overview-step p{margin:0;color:var(--ink-2)}
-.overview-next .button,.overview-step>.button{flex-shrink:0}
+#main-view[data-view=overview]>*{max-width:1040px}
+.overview-resume{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:22px}
+.overview-card{display:grid;grid-template-rows:auto 1fr auto auto;gap:4px;min-height:132px;padding:16px 18px;text-align:left;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);overflow-wrap:anywhere}
+.overview-card:hover{border-color:var(--accent)}
+.overview-card strong{font:600 19px/1.35 var(--font-display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.overview-kicker,.overview-detail{font-size:13px;color:var(--ink-3)}
+.overview-go{margin-top:10px;font-weight:600;color:var(--accent)}
+.overview-card:hover .overview-go{text-decoration:underline}
+.overview-waiting,.overview-steps{margin-bottom:18px}
+.overview-waiting h2,.overview-steps h2,.overview-start h2{font-size:15px;margin:0 0 6px}
+.overview-waiting ul,.overview-path{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.overview-waiting li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px;padding:6px 0;border-bottom:1px solid var(--line)}
+.overview-waiting li span{min-width:0}
+.overview-waiting .button{flex:none;min-height:32px;padding:4px 12px;font-size:13px}
+.overview-path li{border-bottom:1px solid var(--line)}
+.overview-step{display:grid;grid-template-columns:20px 104px minmax(0,1fr) 120px;gap:12px;align-items:center;width:100%;min-height:36px;padding:4px 8px 4px 0;text-align:left}
+.overview-step:hover:not(:disabled){background:var(--sunk)}
+.overview-number{color:var(--ink-3);font:12px var(--font-mono);text-align:center}
+.overview-progress{color:var(--ink-2);font-size:13px;overflow-wrap:anywhere}
+.overview-step progress{width:100%;height:4px;appearance:none;border:0;border-radius:2px;background:var(--line);overflow:hidden}
+.overview-step progress::-webkit-progress-bar{background:var(--line)}
+.overview-step progress::-webkit-progress-value{background:var(--accent)}
 .overview-start{padding:var(--pad) 0;border-top:1px solid var(--line)}
-.overview-start .button{margin-top:var(--radius-lg)}
-.overview-path{list-style:decimal;margin:0;padding-left:var(--pad)}
-.overview-step{position:relative;padding:7px 0 7px var(--radius);border-bottom:1px solid var(--line)}
-.overview-step::marker{color:var(--ink-3);font-family:var(--font-mono)}
-.overview-step-copy{padding-right:calc(var(--list-w) - var(--pad));overflow-wrap:anywhere}
-.overview-step>.button{position:absolute;right:0;top:var(--radius-lg)}
-.overview-step .overview-progress{color:var(--ink-3);margin-top:var(--radius)}
-.overview-footnote,.overview-load-error{margin-top:var(--radius-lg);overflow-wrap:anywhere}
-@media(max-width:800px){.overview-next{align-items:flex-start;flex-direction:column;gap:var(--radius-lg)}.overview-step-copy{padding-right:0}.overview-step>.button{position:static;margin-top:var(--radius-lg)}}
-.overview-step h2{display:inline-block;margin:0 8px 2px 0}
-.overview-pill{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:var(--radius);color:var(--ink-2);font-size:11px}
-.overview-step .overview-progress{margin-top:0}
-.overview-nudge{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:6px;border-bottom:1px solid var(--line)}
-.overview-nudge p{margin:0;color:var(--ink-2);font-size:13px}
-.overview-nudge .button,.overview-step>.button{min-height:30px;padding:4px 9px;font-size:13px}
+.overview-start p{color:var(--ink-2)}
+.overview-start .button{margin:0 8px 8px 0}
+.overview-footnote,.overview-load-error{overflow-wrap:anywhere}
+@media(max-width:800px){.overview-step{grid-template-columns:20px 92px minmax(0,1fr)}.overview-step progress,.overview-step>span:last-child:empty{display:none}}

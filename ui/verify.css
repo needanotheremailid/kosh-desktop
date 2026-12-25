@@ -25,3 +25,7 @@
 .verify-bridge blockquote{margin:8px 0;color:var(--ink-2);overflow-wrap:anywhere}
 .verify-bridge textarea{display:block;width:100%;margin-bottom:8px;resize:vertical}
 #verify-claim-source{font:13px/1.6 var(--font-mono)}
+.verify-summary{gap:4px 20px!important}
+.verify-summary>div{display:flex;align-items:baseline;gap:5px}
+.verify-summary dd{font-size:14px!important;font-variant-numeric:tabular-nums}
+#verify-page h2{font-size:17px}

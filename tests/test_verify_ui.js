@@ -63,7 +63,7 @@ function fixture(){
  repeated.c.state.data.notes[0].body='First sentence '+marker+'.\nSecond sentence '+marker+'.';
  repeated.c.draftCitationEntries=()=>[{marker,doc:repeated.c.state.data.documents[0],page:2,count:2,valid:true}];
  repeated.render();await tick();
- assert.deepEqual(repeated.main.querySelectorAll('[class="verify-citation-sentence"]').map(row=>row.textContent),['First sentence .','Second sentence .']);
+ assert.deepEqual(repeated.main.querySelectorAll('[class="verify-citation-sentence"]').map(row=>row.textContent),['First sentence.','Second sentence.']);
  // A citation can attach a passage, and checking remains a separate explicit operation.
  const bridge=fixture();
  const anchored='The lantern result '+marker+' agrees with the test.';

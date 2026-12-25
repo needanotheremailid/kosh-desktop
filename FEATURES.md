@@ -1,8 +1,19 @@
 # Kosh: capabilities and comparison
 
+## New in 1.0.0-rc.9
+
+These improvements are in the rc.9 package. Tests and rendered checks used isolated invented data; there has been no independent human trial.
+
+| # | Workflow | New source behavior | Boundary |
+| --- | --- | --- | --- |
+| 103 | Formatted draft editor — rc.9 | Headings, emphasis, lists, table columns and author-year citations show while typing; a citation is selected, moved and deleted whole; double-click opens its source beside the draft | Saved text stays Markdown; equations are laid out in Preview only |
+| 104 | Find and replace; lasting undo — rc.9 | Ctrl+F in Write skips citation markers; undo survives saving, Preview and leaving Write | Undo history lasts until the window closes; saved versions stay in Revision history |
+| 105 | Reading room — rc.9 | Hideable source and passage panes, page turning and zoom with the mouse wheel, part-read papers first | PDF zoom needs the page image view |
+| 106 | Resume and navigation — rc.9 | Overview opens with the latest draft and paper; Ctrl+0 to Ctrl+7 reach every step; arrow keys move through Screen | Progress bars count saved records, not scientific quality |
+
 ## New in 1.0.0-rc.8
 
-These improvements are in the rc.8 package. Local tests, independent code audit (Claude Opus 5.5), and multi-agent blind usability checks (Terra, Sol, Hydrogen, Sonnet) used isolated invented data; there has been no independent human trial. Package and publication checks are recorded separately.
+These improvements arrived in the rc.8 package. Local tests, independent code audit (Claude Opus 5.5), and multi-agent blind usability checks (Terra, Sol, Hydrogen, Sonnet) used isolated invented data; there has been no independent human trial. Package and publication checks are recorded separately.
 
 | # | Workflow | New source behavior | Boundary |
 | --- | --- | --- | --- |
@@ -57,7 +68,7 @@ Built-in analysis execution remains outside this phase. Use a separate analysis 
 
 Kosh is a local Windows research desk with original application code and an attributed offline citation processor, CSL styles and runtimes. Its library starts empty. It adapts research/writing workflows; another research product's accounts, subscriptions, application code and cloud infrastructure are not included. [CREDITS.md](CREDITS.md) and [THIRD_PARTY.md](THIRD_PARTY.md) identify the included dependencies.
 
-This describes Kosh 1.0.0-rc.8, building on rc.7 with a dedicated bundled Electron desktop shell, custom-schema structured dataset curation with deterministic PDF quote verification, a read-only 6-category writing & 4-phase methods audit suite, a local-only Venue & Reviewer Pack, and 80 CLI/MCP tools (rows 98–102). Kosh 1.0.0-rc.7 added first-use guidance, screening previews/exports, PDF zoom, citation-to-claim review in Verify and workspace/screening agent tools (rows 91–97). Kosh 1.0.0-rc.5 added a draft-and-source side-by-side view (rows 77–84). Kosh 1.0.0-rc.4 added PMID completion of missing citation details, pasted reference lists and steadier catalogue lookups (rows 74–76). Kosh 1.0.0-rc.3 added reviewed DOI completion of missing citation details, whole-workspace incomplete-reference warnings and an import pointer to Source details (rows 71–73). Kosh 1.0.0-rc.2 corrected a reading-place loss when a source was reopened from the Library, keeps saved automatic-backup sets listable when their folder is unplugged, and adds suggested PDF details on import, incomplete-reference warnings on draft export, pre-filled editable Word fields and labelled revision comparison (rows 67–70). Unified streaming local backup/restore with progress and cancellation, Windows file selection, installation health, previewable diagnostics and durable update activation are RC additions. Saved revision comparison and larger automatic sets arrived in 0.6.0. The fixed agent registry has 80 tools. Historical rows retain introduction versions. Older installations keep their behavior until upgraded; 0.6.0 cannot discover RC tags. Source, invented test inputs, rendered output, installed release and independent Windows use are separate proof layers. See [acceptance](ACCEPTANCE.md) and matching release receipts for what was tested.
+This describes Kosh 1.0.0-rc.9, which adds a formatted draft editor and simpler pages to rc.8. The rc.8 release built on rc.7 with a dedicated bundled Electron desktop shell, custom-schema structured dataset curation with deterministic PDF quote verification, a read-only 6-category writing & 4-phase methods audit suite, a local-only Venue & Reviewer Pack, and 80 CLI/MCP tools (rows 98–102). Kosh 1.0.0-rc.7 added first-use guidance, screening previews/exports, PDF zoom, citation-to-claim review in Verify and workspace/screening agent tools (rows 91–97). Kosh 1.0.0-rc.5 added a draft-and-source side-by-side view (rows 77–84). Kosh 1.0.0-rc.4 added PMID completion of missing citation details, pasted reference lists and steadier catalogue lookups (rows 74–76). Kosh 1.0.0-rc.3 added reviewed DOI completion of missing citation details, whole-workspace incomplete-reference warnings and an import pointer to Source details (rows 71–73). Kosh 1.0.0-rc.2 corrected a reading-place loss when a source was reopened from the Library, keeps saved automatic-backup sets listable when their folder is unplugged, and adds suggested PDF details on import, incomplete-reference warnings on draft export, pre-filled editable Word fields and labelled revision comparison (rows 67–70). Unified streaming local backup/restore with progress and cancellation, Windows file selection, installation health, previewable diagnostics and durable update activation are RC additions. Saved revision comparison and larger automatic sets arrived in 0.6.0. The fixed agent registry has 80 tools. Historical rows retain introduction versions. Older installations keep their behavior until upgraded; 0.6.0 cannot discover RC tags. Source, invented test inputs, rendered output, installed release and independent Windows use are separate proof layers. See [acceptance](ACCEPTANCE.md) and matching release receipts for what was tested.
 
 ## Available workflow
 
@@ -86,7 +97,7 @@ This describes Kosh 1.0.0-rc.8, building on rc.7 with a dedicated bundled Electr
 | Format manuscript | Configurable research/review/case-report layout and optional blank outline | User supplies frontmatter; blinding omits supplied author frontmatter only; no named-journal compliance claim |
 | Recover | Note/job history; streaming local ZIPs and automatic sets; progress/cancel before publication; fresh restore; copy-only upgrade | Browser/CLI transfers retain 47 MiB bound; ZIPs exclude browser/folder/job journals and embedding cache |
 | Check installation | Explicit fixed-component availability check and optional previewable diagnostics JSON | No research scan, raw logs, paths, provider call or automatic upload; not a full installation-integrity test |
-| Use agents | Fixed CLI and 80 MCP tools in 1.0.0-rc.8; rc.7 had 70; rc.6 had 66; 0.4.0 has 57 | No arbitrary command escape hatch; existing note-history reads saved versions; explicit scopes/versions |
+| Use agents | Fixed CLI and 80 MCP tools in 1.0.0-rc.9 and rc.8; rc.7 had 70; rc.6 had 66; 0.4.0 has 57 | No arbitrary command escape hatch; existing note-history reads saved versions; explicit scopes/versions |
 | Edit files | Exact local diffs and optional chosen-file model proposals | Separate approval; retained originals; per-file publication may leave a partial batch |
 | Use desktop | Getting started, Overview, Ctrl+K search and commands, Help, hover explanations, Broadsheet default with two more styles in Settings, light/dark | Preferences do not change research records |
 

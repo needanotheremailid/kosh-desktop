@@ -4,48 +4,48 @@
 
 Kosh is a free, open-source research desk for Windows. Keep your papers, reading notes, citations and manuscript together, with a clear route back from your writing to the sources behind it.
 
-**[Download for Windows](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.8/Kosh-1.0.0-rc.8-Setup.exe)** · [Website](https://prateekguptasurgery.com/sidequests/kosh) · [User guide](USER_GUIDE.md)
+**[Download for Windows](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.9/Kosh-1.0.0-rc.9-Setup.exe)** · [Website](https://prateekguptasurgery.com/sidequests/kosh) · [User guide](USER_GUIDE.md)
 
 Requires 64-bit Windows 11 and .NET Framework. Includes a dedicated offline Electron desktop window (no Edge profile-lock hangs) and needs no administrator rights.
 
-![Kosh Overview page listing the seven research steps from Find to Verify, each with its saved counts and an Open button](assets/screenshots/kosh-overview-100rc8.png)
+![Kosh Overview page with cards to continue the latest draft and paper, the next actions, and the seven research steps with their saved counts](assets/screenshots/kosh-overview-100rc9.png)
 
-*Overview shows where the project stands and what to do next. The sidebar follows the same seven steps.*
+*Overview opens with your latest draft and paper, then what to do next. The sidebar follows the same seven steps.*
 
 ## How it works
 
-Choose a workspace. **Overview** shows saved progress and a suggested next action. The sidebar follows seven steps:
+Choose a workspace. **Overview** takes you back to your latest draft and paper and suggests what to do next. The sidebar follows seven steps, also on **Ctrl+1** to **Ctrl+7**:
 
 1. **Find.** Search indexes, look up a DOI or PMID, import files or add bibliography records. Kosh keeps managed copies of imported documents.
 2. **Screen.** Save criteria, preview abstracts or opening extracted text, record title/abstract and full-text decisions with reasons and history, and export your flow summary or CSV screening log. Screening is manual.
-3. **Read.** Choose a source, zoom PDF pages, turn pages from the keyboard, search passages, save highlights and comments, and return to the page where you stopped.
-4. **Extract.** Build custom typed extraction schemas beyond the 4-column matrix with deterministic single-page PDF verbatim quote verification, click-to-highlight PDF jump, grouped forward-fill, and formula-guarded CSV / OOXML XLSX exports.
+3. **Read.** Choose a source, turn and zoom PDF pages with the keyboard or mouse wheel, hide the side panes, search passages, save highlights and comments, and return to the page where you stopped.
+4. **Extract.** Record evidence in a simple table, or choose your own typed columns. Exact PDF quotes are checked against their page, and a click takes you back to the highlighted words. Export to CSV or XLSX.
 5. **Synthesise.** Select included sources, prepare a reading packet, compare saved evidence and structured dataset rows, start a checklist or hand selected sources and a question to Agent assistance.
-6. **Write.** Draft with a source beside your writing, insert citations and compare saved revisions. Export to Word, PDF, Markdown, HTML or LaTeX, or export reference records.
+6. **Write.** Headings, lists, tables and author-year citations take shape as you type. Keep a source beside your draft, find and replace, and compare saved revisions. Export to Word, PDF, Markdown, HTML or LaTeX, or export reference records.
 7. **Verify.** Attach exact supporting passages to draft citations as claim links, run a read-only 6-category pre-submission writing & clean-language audit, track a 4-phase clean-room methods audit, and manage your local Venue & Reviewer Pack. You decide whether a source supports a claim.
 
-![Kosh Extract structured dataset page with custom typed columns, verified quote badges and grouped forward-fill controls](assets/screenshots/kosh-extract-100rc8.png)
+![Kosh Extract page in Custom columns mode, with typed columns and verified quote badges](assets/screenshots/kosh-extract-100rc9.png)
 
-*Extract structured study tables with custom typed schemas, verified verbatim quotes that jump back to the exact highlighted PDF passage, and clean CSV/XLSX exports.*
+*Choose your own columns. Each verified quote jumps back to its passage on the original PDF page.*
 
 <details>
 <summary>See Screen, Read, Verify and Venue Pack</summary>
 
-![Kosh Screen page with flow counts, stage tabs, opening-text previews and Include, Maybe and Exclude buttons beside each example source](assets/screenshots/kosh-screen-100rc8.png)
+![Kosh Screen page with flow counts, stage tabs, opening-text previews and Include, Maybe and Exclude buttons beside each example source](assets/screenshots/kosh-screen-100rc9.png)
 
-![Kosh Read page with a source list beside an example PDF page, zoom controls and provenance passage highlight](assets/screenshots/kosh-reading-100rc8.png)
+![Kosh Read page with an example PDF page, a highlighted passage, zoom controls and saved passages](assets/screenshots/kosh-reading-100rc9.png)
 
-![Kosh Verify page with claim review, read-only 6-category writing audit, clean public language check and 4-phase methods audit](assets/screenshots/kosh-verify-100rc8.png)
+![Kosh Verify page with claim review, read-only 6-category writing audit, clean public language check and 4-phase methods audit](assets/screenshots/kosh-verify-100rc9.png)
 
-![Kosh Venue and Reviewer Pack showing primary and fallback venues, rubric notes and repeat-author must-cite coverage](assets/screenshots/kosh-venue-pack-100rc8.png)
+![Kosh Venue and Reviewer Pack showing primary and fallback venues, rubric notes and repeat-author must-cite coverage](assets/screenshots/kosh-venue-pack-100rc9.png)
 
 </details>
 
 ## Keep the source beside your writing
 
-Open **Source beside** in Write to read, highlight and cite while keeping your draft in view. **Cite this page** and **Cite in draft** insert at your cursor without replacing selected text. Type **@** in a draft to choose a citation.
+Open **Source beside** in Write to read, highlight and cite while keeping your draft in view. **Cite this page** and **Cite in draft** insert at your cursor without replacing selected text. Type **@** in a draft to choose a citation; it appears as its author and year, and a double-click opens its source.
 
-![Kosh draft beside its original PDF source, with one-row toolbar and citation controls](assets/screenshots/kosh-writing-100rc8.png)
+![Kosh formatted draft with author-year citations beside its original PDF source](assets/screenshots/kosh-writing-100rc9.png)
 
 *Write with the original source beside your draft and cite without leaving the page.*
 
@@ -73,7 +73,7 @@ Citation metadata, OCR and generated writing still need your review. Claim-revie
 <details>
 <summary>See citation and export options</summary>
 
-![Kosh export controls for citation styles and document formats](assets/screenshots/kosh-export-options-100rc8.png)
+![Kosh export controls for citation styles and document formats](assets/screenshots/kosh-export-options-100rc9.png)
 
 Choose your citation style, manuscript settings and output format in **Exports & backup**. Native Word citation fields use Word's own bibliography styles; the standard exports use CSL.
 
@@ -94,15 +94,15 @@ All three use the same research-path sidebar.
 
 **Broadsheet**
 
-![Kosh library in Broadsheet](assets/screenshots/kosh-library-100rc8.png)
+![Kosh library in Broadsheet](assets/screenshots/kosh-library-100rc9.png)
 
 **Stacks**
 
-![Kosh library in Stacks](assets/screenshots/kosh-stacks-100rc8.png)
+![Kosh library in Stacks](assets/screenshots/kosh-stacks-100rc9.png)
 
 **Commonplace**
 
-![Kosh library in Commonplace](assets/screenshots/kosh-commonplace-100rc8.png)
+![Kosh library in Commonplace](assets/screenshots/kosh-commonplace-100rc9.png)
 
 </details>
 
@@ -132,14 +132,14 @@ Your library starts empty. Screenshots and the walkthrough use nonclinical examp
 <details>
 <summary>Download details</summary>
 
-Current package: **1.0.0-rc.8 (release candidate)**. The installer is not code-signed, so Windows may show an unknown-publisher warning.
+Current package: **1.0.0-rc.9 (release candidate)**. The installer is not code-signed, so Windows may show an unknown-publisher warning.
 
-[Release and files](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.8) · [SHA-256 checksums](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.8/SHA256SUMS.txt)
+[Release and files](https://github.com/needanotheremailid/kosh-desktop/releases/tag/v1.0.0-rc.9) · [SHA-256 checksums](https://github.com/needanotheremailid/kosh-desktop/releases/download/v1.0.0-rc.9/SHA256SUMS.txt)
 
 Run this in PowerShell from the folder containing the installer, then compare it with the published checksum:
 
 ```powershell
-(Get-FileHash .\Kosh-1.0.0-rc.8-Setup.exe -Algorithm SHA256).Hash
+(Get-FileHash .\Kosh-1.0.0-rc.9-Setup.exe -Algorithm SHA256).Hash
 ```
 
 A matching checksum confirms transfer consistency with the published file; it does not verify the publisher.

@@ -75,6 +75,8 @@
   "ui/screening.css",
   "ui/verify.js",
   "ui/verify.css",
+  "ui/editor.js",
+  "ui/editor.css",
   "ui/reading.js",
   "ui/reading.css",
   "ui/writing_review.js",

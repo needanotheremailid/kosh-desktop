@@ -2,11 +2,13 @@
 
 ## Current README screenshots
 
-The eleven `*-100rc8.png` captures show the **1.0.0-rc.8** runtime, build `2768747791fe0b14ce4b22918757103ccf648b788da4792d77d4b3232a42428d`, captured on 9 December 2026. Views: Overview, Screen, Extract (custom-schema structured dataset with verified single-page quotes and grouped carried badges), Read (after clicking a verified quote badge to highlight the passage on the original PDF page), Write in split view beside the source, Verify (with the read-only 6-category pre-submission writing audit), the Venue & Reviewer Pack modal, Export options, and All sources in Broadsheet, Stacks and Commonplace.
+The eleven `*-100rc9.png` captures show the **1.0.0-rc.9** runtime from source, build `d71bc7ad2a36068f6355d040bed3fd4068f1ddb6731dc45c1675373e6ea6f3bb`, captured on 25 December 2026. Views: Overview, Screen, Extract (Custom columns with verified quotes), Read (after clicking a verified quote badge to highlight its passage), Write in split view beside the source, Verify with one attached claim link, the Venue & Reviewer Pack, Exports & backup, and All sources in Broadsheet, Stacks and Commonplace.
 
-These are unretouched 1280 × 900 browser captures from the local service running against a disposable isolated data directory containing four invented nonclinical urban stormwater PDFs, example screening criteria and decisions, three structured dataset rows with verified quotes and grouped forward-fill, one example draft with three citations and one recorded claim link, and example local venue and reviewer profiles. No personal library was read or photographed. The website uses Overview, Extract, Writing and Verify captures from this set.
+These are unretouched 1280 × 900 captures from Electron 41.3.0 running against a disposable isolated data directory. It holds ten invented nonclinical urban drainage PDFs, example screening decisions, four dataset rows, three example notes and an invented venue. No personal library was read or photographed. The website uses the Overview, Writing, Extract and Verify captures from this set.
 
 ## Earlier README screenshots
+
+The eleven `*-100rc8.png` captures show the **1.0.0-rc.8** runtime, build `2768747791fe0b14ce4b22918757103ccf648b788da4792d77d4b3232a42428d`, captured on 9 December 2026 on four invented nonclinical urban stormwater PDFs. They are retained and no longer shown in the README.
 
 The nine `*-100rc7.png` captures show the installed **1.0.0-rc.7** runtime, build `b384b8abb61af9677de1243a1f19eb81b7ceb579c84a252b9461d665f6b44b90`, captured on 30 November 2026. They are retained and no longer shown in the README.
 

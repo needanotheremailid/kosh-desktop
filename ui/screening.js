@@ -83,7 +83,10 @@ window.KoshScreening = (() => {
   }
   function previewFor(doc,value) {
     const abstract=String(doc.metadata?.abstract||'').trim();
-    return abstract ? {label:'Index abstract',text:abstract} : {label:'Opening extracted text (page 1)',text:value.value.previews?.[doc.id]||''};
+    // The first page usually opens with the title already shown above it.
+    const words=String(doc.metadata?.title||'').split(/\s+/).filter(Boolean).map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    const opening=value.value.previews?.[doc.id]||'',body=words.length?opening.replace(new RegExp('^\\s*'+words.join('\\s+')+'\\s*','i'),''):opening;
+    return abstract ? {label:'Index abstract',text:abstract} : {label:'Opening extracted text (page 1)',text:body||opening};
   }
   function matchesSearch(doc,value) {
     const words=value.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -99,9 +102,9 @@ window.KoshScreening = (() => {
   ];
   function flowLine(flow,disabled) {
     const reasons = Object.entries(flow.full_text_excluded_by_reason).map(([reason,count]) => html(reason) + ': ' + html(count)).join('; ');
-    return '<section class="screen-section screen-flow" aria-labelledby="screen-flow-title"><div class="screen-flow-heading"><h2 id="screen-flow-title">Overall screening flow</h2><div class="row-actions"><button class="button" data-screen-export="md"'+(disabled?' disabled':'')+'>Export flow summary (.md)</button><button class="button" data-screen-export="csv"'+(disabled?' disabled':'')+'>Export screening log (.csv)</button></div></div><dl class="screen-flow-counts">' + flowCounts(flow).map(([label,count]) => '<div><dt>' + html(label) + ': </dt><dd>' + html(count) + '</dd></div>').join('') + '</dl>' +
+    return '<section class="screen-section screen-flow" aria-labelledby="screen-flow-title"><div class="screen-flow-heading"><h2 id="screen-flow-title">Overall screening flow</h2><div class="row-actions"><button class="button" data-screen-export="md"'+(disabled?' disabled':'')+' title="Export the flow summary">Flow .md</button><button class="button" data-screen-export="csv"'+(disabled?' disabled':'')+' title="Export the screening log">Log .csv</button></div></div><dl class="screen-flow-counts">' + flowCounts(flow).map(([label,count]) => '<div><dt>' + html(label) + ': </dt><dd>' + html(count) + '</dd></div>').join('') + '</dl>' +
       (reasons ? '<p class="small muted">Full-text exclusion reasons — ' + reasons + '</p>' : '') +
-      '<p class="small muted">Included counts full-text inclusions. The filters show decisions for the selected stage.</p></section>';
+      '</section>';
   }
   function flowMarkdown(saved) {
     const inline=text=>String(text).replace(/\s*\r?\n\s*/g,' ').replace(/[\\<>\x60*_[\]&]/g,char=>'\\'+char);
@@ -283,6 +286,8 @@ window.KoshScreening = (() => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.isComposing || event.repeat || event.target.closest('input,textarea,select,[contenteditable]')) return;
       const row = event.target.closest('[data-screen-row]'), choice = {i:'include',m:'maybe',e:'exclude'}[event.key];
       if (row && choice) {event.preventDefault(); choose(workspaceId,row.dataset.screenRow,choice);}
+      const next = row && event.target === row && {ArrowDown:row.nextElementSibling,ArrowUp:row.previousElementSibling}[event.key];
+      if (next?.dataset.screenRow) {event.preventDefault(); next.focus();}
     });
   }
   function renderPage(main) {
@@ -307,13 +312,12 @@ window.KoshScreening = (() => {
     const all=activeSources(value).filter(doc=>matchesSearch(doc,value)), visible=all.filter(doc=>matchesFilter(value,doc));
     const filterBar='<div class="screen-controls"><div class="screen-stage" role="group" aria-label="Screening stage">'+Object.entries(stageLabels).map(([key,label])=>'<button class="button" data-screen-stage="'+key+'" aria-pressed="'+(value.stage===key)+'">'+html(label)+'</button>').join('')+'</div>'+
       '<div class="screen-filter" role="group" aria-label="Filter decisions">'+Object.entries(filters).map(([key,label])=>'<button class="button" data-screen-filter="'+key+'" aria-pressed="'+(value.filter===key)+'">'+label+' ('+all.filter(doc=>matchesFilter(value,doc,key)).length+')</button>').join('')+'</div>'+
-      '<label class="screen-search" for="screen-search">Search sources<input type="search" id="screen-search" value="'+html(value.query)+'" placeholder="Filter by title, author or text…"></label></div>';
+      '<label class="screen-search" for="screen-search">Search sources<input type="search" id="screen-search" value="'+html(value.query)+'" placeholder="Filter by title, author or text…"></label><p class="screen-keys small muted">Keys on a row: <kbd>I</kbd> include <kbd>M</kbd> maybe <kbd>E</kbd> exclude <kbd>↑</kbd><kbd>↓</kbd> move</p></div>';
     const noSources = !documents().some(doc => !doc.archived);
     const empty = noSources ? '<p>No active sources yet. <button class="button" data-view="discover">Open Find to add sources</button></p>' :
       value.query.trim() ? '<p>No sources match this search and decision filter.</p>' :
       '<p>No sources in this filter.' + (value.filter === 'undecided' ? ' Everything at this stage is decided, or no sources are ready for this stage.' : '') + ' Choose another filter or stage.</p>';
-    main.innerHTML = heading + '<div id="screen-page">' + flowLine(value.value.flow,!!(value.pending||value.writing||value.reloadRequired)) + criteriaSection(value) + filterBar +
-      '<p class="small muted">Focus a source row and press i to Include, m for Maybe or e to Exclude. Shortcuts do not run while typing a reason.</p>' + status +
+    main.innerHTML = heading + '<div id="screen-page">' + flowLine(value.value.flow,!!(value.pending||value.writing||value.reloadRequired)) + criteriaSection(value) + filterBar + status +
       '<div class="screen-sources">' + (visible.length ? visible.map(doc => sourceRow(doc,value)).join('') : empty) + '</div></div>';
     bind(main.querySelector('#screen-page'),workspaceId,value);
     restoreFocus();

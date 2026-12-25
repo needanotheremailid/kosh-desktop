@@ -7,6 +7,7 @@
   <title>Kosh — Local research desk</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/editor.css">
   <link rel="stylesheet" href="/reading.css">
   <link rel="stylesheet" href="/writing_review.css">
   <link rel="stylesheet" href="/project_review.css">
@@ -23,6 +24,7 @@
   <link rel="stylesheet" href="/verify_audit.css">
   <link rel="stylesheet" href="/venue_pack.css">
   <script src="/app.js" defer></script>
+  <script src="/editor.js" defer></script>
   <script src="/reading.js" defer></script>
   <script src="/writing_review.js" defer></script>
   <script src="/project_review.js" defer></script>
@@ -44,7 +46,7 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Workspace and navigation">
       <a class="brand" href="#" id="brand-link"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-name">Kosh <small>Local research desk</small></span></a>
-      <div class="ws-picker"><label for="workspace-select">Workspace</label><select id="workspace-select" aria-label="Active workspace"></select><button class="icon-button" id="create-workspace" aria-label="New workspace" title="New workspace">+</button><button class="icon-button" id="rename-workspace" type="button" aria-label="Rename workspace" title="Rename workspace" disabled>✎</button></div>
+      <div class="ws-picker"><label for="workspace-select">Workspace</label><button class="icon-button" id="rename-workspace" type="button" aria-label="Rename workspace" title="Rename workspace" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8zM11 6l3 3"/></svg></button><button class="icon-button" id="create-workspace" aria-label="New workspace" title="New workspace"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button><select id="workspace-select" aria-label="Active workspace"></select></div>
       <nav id="view-nav" aria-label="Research desk">
         <button data-view="overview" class="nav-item active" aria-label="Overview" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></svg><span class="label">Overview</span></button>
         <p class="nav-heading">Research path</p>

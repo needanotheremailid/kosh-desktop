@@ -75,8 +75,9 @@ window.KoshVerify = (() => {
     }
     return anchors;
   }
+  const plainSentence=text=>withoutMarkers(text).replace(/\s+/g,' ').replace(/ ([.,;:!?)])/g,'$1').trim();
   function citationSentence(note,anchor) {
-    const sentence=withoutMarkers(anchor).replace(/\s+/g,' ').trim();
+    const sentence=plainSentence(anchor);
     if(!sentence)return 'Citation in '+(withoutMarkers(note.title).trim()||'Untitled draft');
     return sentence.length>240?sentence.slice(0,239).trimEnd()+'…':sentence;
   }
@@ -185,7 +186,7 @@ window.KoshVerify = (() => {
   function claimRow(claim,note,value) {
     const doc=documents().find(d=>d.id===claim.document_id),isStale=stale(claim,note),expanded=value.expanded.has(claim.id);
     const excerptId='verify-excerpt-'+claim.id;
-    return '<article class="verify-row" data-verify-claim="'+html(claim.id)+'"><div class="verify-claim-heading"><p><strong>'+html(claim.claim_anchor)+'</strong></p><span class="verify-claim-status small">'+html(claimLabels[claim.status]||claim.status)+(isStale?' · Review stale':'')+'</span></div>'+
+    return '<article class="verify-row" data-verify-claim="'+html(claim.id)+'"><div class="verify-claim-heading"><p><strong>'+html(plainSentence(claim.claim_anchor)||claim.claim_anchor)+'</strong></p><span class="verify-claim-status small">'+html(claimLabels[claim.status]||claim.status)+(isStale?' · Review stale':'')+'</span></div>'+
       (claim.document_id?'<p class="small muted">'+html(sourceTitle(doc))+' · '+html(location(doc,claim.page))+'</p><p id="'+html(excerptId)+'" class="verify-excerpt'+(expanded?' is-expanded':'')+'">'+html(claim.excerpt)+'</p>':'<p class="small muted">No source attached.</p>')+
       (isStale?'<p class="error-text small">This review is stale. Open the draft and review its current wording and source again.</p>':'')+
       '<div class="verify-actions">'+(claim.document_id?'<button type="button" class="text-button" data-verify-expand="'+html(claim.id)+'" aria-expanded="'+expanded+'" aria-controls="'+html(excerptId)+'">'+(expanded?'Show less':'Show excerpt')+'</button><button type="button" class="button" data-verify-open-claim="'+html(claim.id)+'"'+(!doc?' disabled':'')+'>Open source at this page</button>':'')+
@@ -257,7 +258,7 @@ window.KoshVerify = (() => {
     const drafts=notes(),s=summary(id,value);
     const summaryLine='<dl class="verify-summary" aria-label="Verification summary">'+[['Drafts',s.drafts],['Citations in drafts',s.citations],['Needs source',s.needs_source],['Attached',s.attached],['Checked',s.checked],['Cited sources missing bibliography fields',s.missing_metadata_sources===null?'Unknown':s.missing_metadata_sources]].map(([label,count])=>'<div><dt>'+html(label)+': </dt><dd>'+html(count)+'</dd></div>').join('')+'</dl><p class="small muted">Saved drafts and recorded statuses only; unsaved edits are not included. Checked records can become stale.</p>';
     if(!drafts.length){main.innerHTML=heading+'<div id="verify-page">'+summaryLine+status+'<p>No drafts yet. <button class="button" data-verify-write>Open Write</button></p></div>';bind(main.querySelector('#verify-page'),id,value);return;}
-    if(!drafts.some(n=>n.id===value.draft)){const latest=[...drafts].sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));value.draft=drafts.some(n=>n.id===state.note)?state.note:latest[0].id;}
+    if(!drafts.some(n=>n.id===value.draft)){const latest=[...drafts].sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));const cited=note=>citations(note,id).length;value.draft=(latest.find(n=>n.id===state.note&&cited(n))||[...latest].sort((a,b)=>cited(b)-cited(a))[0]).id;}
     const note=drafts.find(n=>n.id===value.draft),claims=value.reading.claims.filter(c=>!c.archived&&c.note_id===note.id),visible=claims.filter(c=>value.filter==='all'||(value.filter==='checked'?c.status==='checked':c.status!=='checked'));
     const cards=citationCards(note,id),reportRow=value.report.notes.find(n=>n.id===note.id);
     const missing=new Map();for(const row of value.report.notes)for(const item of row.missing_metadata||[])missing.set(item.document_id,item);

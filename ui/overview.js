@@ -51,26 +51,38 @@ window.KoshOverview = (() => {
 
   const quantity = (count, singular, plural = singular + 's') => count + ' ' + (count === 1 ? singular : plural);
   const registered = id => ['discover','read','evidence','write'].includes(id) || window.KoshViews.has(id);
-  function viewButton(id, label) {
-    return '<button class="button" data-view="' + escapeHTML(id) + '"' + (registered(id) ? '' : ' disabled') + '>' + escapeHTML(label) + '</button>';
+  // One line per step. A bar appears only where the saved records give a real total.
+  function row(id, number, title, progress, done = null, total = null) {
+    const bar = total ? '<progress max="' + total + '" value="' + Math.min(done,total) + '" aria-label="' + escapeHTML(title + ': ' + done + ' of ' + total) + '"></progress>' : '<span></span>';
+    return '<li><button class="overview-step" data-view="' + escapeHTML(id) + '"' + (registered(id) ? '' : ' disabled') + '><span class="overview-number">' + number + '</span><strong>' + escapeHTML(title) + '</strong><span class="overview-progress">' + escapeHTML(progress) + '</span>' + bar + '</button></li>';
   }
-  function row(id, title, description, progress, status) {
-    return '<li class="overview-step"><div class="overview-step-copy"><h2>' + escapeHTML(title) + '</h2>'+(status?'<span class="overview-pill">'+escapeHTML(status)+'</span>':'')+'<p>' + escapeHTML(description) + '</p><p class="overview-progress small">' + escapeHTML(progress) + '</p></div>' + viewButton(id, 'Open ' + title) + '</li>';
+  function words(note) {return (note.body || '').replace(/\[\[(?:source|reference):[^\]]+\]\]/g,'').trim().split(/\s+/).filter(Boolean).length;}
+  // The last draft and the paper you are part-way through: one click back into the work.
+  function resumeCards(workspaceId, reading) {
+    const draft = state.data.notes.filter(note => note.workspace_id === workspaceId).sort((a,b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
+    const sources = state.data.documents.filter(doc => doc.workspace_id === workspaceId && !doc.archived);
+    const saved = reading?.workspace_id === workspaceId ? reading : null, open = saved?.sources.filter(source => source.status === 'reading').map(source => source.document_id) || [];
+    const id = saved && [saved.resume?.document_id,...open].find(key => sources.some(doc => doc.id === key)), doc = sources.find(source => source.id === id);
+    const page = doc && (saved.resume?.document_id === id ? saved.resume.page : saved.sources.find(source => source.document_id === id)?.last_page) || 1;
+    const card = (attribute, kicker, title, detail, action) => '<button class="overview-card" ' + attribute + '><span class="overview-kicker">' + kicker + '</span><strong>' + escapeHTML(title) + '</strong><span class="overview-detail">' + escapeHTML(detail) + '</span><span class="overview-go">' + action + '</span></button>';
+    const cards = (draft ? card('data-note="' + escapeHTML(draft.id) + '"','Your draft',draft.title || 'Untitled note',words(draft) + ' words' + (draft.updated_at && typeof dateLabel === 'function' ? ' · saved ' + dateLabel(draft.updated_at) : ''),'Continue writing') : '') +
+      (doc ? card('data-document="' + escapeHTML(doc.id) + '"','Your reading',sourceLabel(doc),(doc.kind === 'pdf' ? 'Page ' : 'Section ') + page + (doc.pages ? ' of ' + doc.pages : ''),'Continue reading') : '');
+    return cards ? '<section class="overview-resume" aria-label="Continue">' + cards + '</section>' : '';
   }
-  function nextAction() {
+  // Only what the saved records show is waiting. Nothing here is inferred.
+  function waiting(progress, flow, workspaceId) {
+    const items = [], add = (view, text, label) => items.push({view,text,label});
+    if (progress.claims?.stale) add('verify',quantity(progress.claims.stale,'claim link') + ' to review again: the draft or source changed','Review');
+    if (progress.claims?.needsSource) add('verify',quantity(progress.claims.needsSource,'claim') + ' without a source','Attach');
+    if (progress.sources && flow?.undecided) add('screen',quantity(flow.undecided,'source') + ' awaiting a final screening decision','Screen');
+    if (typeof bibliographyMissing === 'function') {
+      const cited = new Set(state.data.notes.filter(note => note.workspace_id === workspaceId).flatMap(note => draftCitationEntries(note.body || '',state.data.documents,workspaceId)
+        .filter(citation => citation.valid && bibliographyMissing(citation.doc.metadata).length).map(citation => citation.doc.id)));
+      if (cited.size) add('verify',quantity(cited.size,'cited source') + ' with bibliography fields to check','Check');
+    }
     const step = nextStep();
-    if (!step) return '';
-    const unavailable = step.view && !registered(step.view);
-    const button = step.label ? '<button class="button" ' + (step.view ? 'data-view="' + escapeHTML(step.view) + '"' : 'data-action="' + escapeHTML(step.action) + '"') + (unavailable ? ' disabled' : '') + '>' + escapeHTML(step.label) + '</button>' : '';
-    return '<section class="overview-next" aria-label="Suggested next action"><div><h2>Do this next</h2><p>' + escapeHTML(step.text) + (unavailable ? ' This step is not available yet.' : '') + '</p></div>' + button + '</section>';
-  }
-  function nudge(flow) {
-    const pending=flow?.undecided||0;
-    if(pending)return '<div class="overview-nudge"><p>'+quantity(pending,'source')+' awaiting a final screening decision.</p>'+viewButton('screen','Open Screen')+'</div>';
-    if(typeof bibliographyMissing!=='function')return '';
-    const cited=new Set(notes().flatMap(note=>draftCitationEntries(note.body||'',state.data.documents,state.workspace)
-      .filter(citation=>citation.valid&&bibliographyMissing(citation.doc.metadata).length).map(citation=>citation.doc.id)));
-    return cited.size?'<div class="overview-nudge"><p>'+quantity(cited.size,'cited source')+' with bibliography fields to check.</p>'+viewButton('verify','Open Verify')+'</div>':'';
+    if (step) items.push(step);
+    return items.length ? '<section class="overview-waiting" aria-labelledby="overview-waiting-title"><h2 id="overview-waiting-title">Next</h2><ul>' + items.map(item => '<li><span>' + escapeHTML(item.text) + '</span>' + (item.label ? '<button class="button" ' + (item.view ? 'data-view="' + escapeHTML(item.view) + '"' + (registered(item.view) ? '' : ' disabled') : 'data-action="' + escapeHTML(item.action) + '"') + '>' + escapeHTML(item.label) + '</button>' : '') + '</li>').join('') + '</ul></section>' : '';
   }
   function render(main) {
     if (!state.workspace) {
@@ -83,20 +95,19 @@ window.KoshOverview = (() => {
     const readingError = readingErrors.get(workspaceId);
     const flow = window.KoshScreening?.counts(workspaceId);
     const screen = flow ? quantity(flow.included, 'included source') + ' · ' + quantity(flow.undecided, 'source') + ' awaiting final decision' : 'Saved screening status is not loaded.';
-    const stage = count => count?'Active':'Not started';
-    const read = progress.reading ? quantity(progress.reading.unread, 'unread source') + ' \u00b7 ' + progress.reading.reading + ' reading \u00b7 ' + progress.reading.read + ' read' : readingError ? 'Saved reading status could not load.' : typeof KoshReading !== 'undefined' ? 'Loading saved reading status\u2026' : 'Saved reading status is not loaded.';
+    const read = progress.reading ? quantity(progress.reading.unread, 'unread source') + ' · ' + progress.reading.reading + ' reading · ' + progress.reading.read + ' read' : readingError ? 'Saved reading status could not load.' : typeof KoshReading !== 'undefined' ? 'Loading saved reading status…' : 'Saved reading status is not loaded.';
     const claims = progress.claims;
-    const verify = quantity(progress.citations, 'citation marker') + ' in saved drafts' + (claims ? ' \u00b7 ' + quantity(claims.total, 'claim link') + ': ' + claims.needsSource + ' need source, ' + claims.attached + ' attached, ' + claims.checked + ' checked by you, ' + claims.stale + ' stale' : ' \u00b7 claim links are not loaded');
-    main.innerHTML = headline('Overview', 'Follow your research from finding sources to checking the final draft.') + nextAction() + nudge(flow) +
-      '<ol class="overview-path" aria-label="Research path">' +
-      row('discover', 'Find', 'Search indexes, look up references or import source files.', quantity(progress.sources, 'active source') + ' \u00b7 ' + progress.catalogue + ' reference only \u00b7 ' + progress.imported + ' imported',stage(progress.sources)) +
-      row('screen', 'Screen', 'Decide which sources belong in this project.', screen,flow?(flow.title_abstract_screened?(flow.undecided?'In progress':'Reviewed'):'Not started'):'') +
-      row('read', 'Read', 'Read the original and save useful passages.', read,progress.reading?(progress.reading.read?stage(progress.reading.read):progress.reading.reading?'In progress':'Not started'):'') +
-      row('evidence', 'Extract', 'Record the question, design, findings and limitations.', quantity(progress.evidenceRows, 'saved evidence row') + ' \u00b7 ' + quantity(progress.evidenceSources, 'active source') + ' represented',stage(progress.evidenceRows)) +
-      row('synthesise', 'Synthesise', 'Compare sources and prepare a reading packet or checklist.', quantity(progress.evidenceSources, 'active source') + ' with saved evidence to compare',stage(progress.evidenceSources)) +
-      row('write', 'Write', 'Develop your draft with citations beside the source.', quantity(progress.drafts, 'saved note or draft', 'saved notes and drafts'),stage(progress.drafts)) +
-      row('verify', 'Verify', 'Check citations and claim links against the originals.', verify,claims?(claims.total?'In progress':'Not started'):'') +
-      '</ol><p class="overview-footnote small muted">Counts describe saved records in this workspace. A read status, attached source or checked link does not certify the science.</p>' +
+    const verify = quantity(progress.citations, 'citation marker') + ' in saved drafts' + (claims ? ' · ' + quantity(claims.total, 'claim link') + (claims.total ? ': ' + claims.needsSource + ' need source, ' + claims.attached + ' attached, ' + claims.checked + ' checked by you, ' + claims.stale + ' stale' : '') : ' · claim links are not loaded');
+    main.innerHTML = headline(state.data.workspaces?.find(item => item.id === workspaceId)?.title || 'Overview', 'Where this project stands.') + resumeCards(workspaceId, reading) + waiting(progress, flow, workspaceId) +
+      '<section class="overview-steps" aria-labelledby="overview-steps-title"><h2 id="overview-steps-title">Research path</h2><ol class="overview-path">' +
+      row('discover', 1, 'Find', quantity(progress.sources, 'active source') + ' · ' + progress.catalogue + ' reference only · ' + progress.imported + ' imported') +
+      row('screen', 2, 'Screen', screen, flow ? progress.sources - flow.undecided : null, flow ? progress.sources : null) +
+      row('read', 3, 'Read', read, progress.reading?.read, progress.reading ? progress.imported : null) +
+      row('evidence', 4, 'Extract', quantity(progress.evidenceRows, 'saved evidence row') + ' · ' + quantity(progress.evidenceSources, 'active source') + ' represented', progress.evidenceSources, progress.sources) +
+      row('synthesise', 5, 'Synthesise', quantity(progress.evidenceSources, 'active source') + ' with saved evidence to compare') +
+      row('write', 6, 'Write', quantity(progress.drafts, 'saved note or draft', 'saved notes and drafts')) +
+      row('verify', 7, 'Verify', verify, claims?.checked, claims?.total) +
+      '</ol></section><p class="overview-footnote small muted">Counts describe saved records. A read status or checked link does not certify the science.</p>' +
       (readingError ? '<p class="overview-load-error small" role="status">' + escapeHTML(readingError) + ' <button class="text-button" data-overview-retry>Retry reading status</button></p>' : '');
     const retry = main.querySelector('[data-overview-retry]');
     if (retry) retry.addEventListener('click', () => {readingErrors.delete(workspaceId); render(main);});
